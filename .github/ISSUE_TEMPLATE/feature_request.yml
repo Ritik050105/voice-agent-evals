@@ -1,0 +1,25 @@
+name: Feature request
+description: A new check, importer, framework, language or harness integration
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you're trying to catch or do, and why it matters for real calls.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like
+      description: The check, input format or integration. Links to the format or docs help a lot.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I can share a small anonymised sample of the format or failure
+        - label: I'd like to open a pull request for this

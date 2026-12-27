@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use voice-agent-evals in research or a publication, please cite it as below."
+title: "voice-agent-evals: evidence-backed evaluation for phone and voice AI agents"
+type: software
+authors:
+  - family-names: Mehta
+    given-names: Rohit
+    alias: spiritcoder666
+repository-code: "https://github.com/spiritcoder666/voice-agent-evals"
+license: MIT
+version: 1.3.0
+keywords:
+  - voice agents
+  - conversational AI
+  - evaluation
+  - speech-to-speech
+  - telephony
+  - agent skills

@@ -1,0 +1,30 @@
+name: Wrong or missing finding
+description: The report flagged something that's fine (false positive), or missed a real problem
+labels: ["finding-quality"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type
+      options: [False positive (flagged but fine), Missed problem (should have been flagged), Wrong severity]
+    validations:
+      required: true
+  - type: input
+    id: finding
+    attributes:
+      label: Finding id or title
+      placeholder: "tools.reason-no_response"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: The evidence
+      description: The prompt lines, code, transcript turns or timestamps involved (anonymised).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it's wrong
+      description: What the agent is for, and why this is fine, or why it fails on real calls.
+    validations:
+      required: true

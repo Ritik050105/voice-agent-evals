@@ -1,0 +1,36 @@
+name: My voice agent failed on a real call
+description: Share a real failure the skill should catch, and it becomes a test, persona or rule
+labels: ["real-call-failure", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The best tests come from real calls. Describe what happened in your own words and **anonymise everything**: no names, numbers, addresses or recordings of real people.
+  - type: textarea
+    id: call
+    attributes:
+      label: What happened on the call
+      description: A short anonymised transcript or description of the turns that went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: should
+    attributes:
+      label: What the agent should have done
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Caller language(s)
+      placeholder: "Tenglish (Telugu + English)"
+  - type: input
+    id: stack
+    attributes:
+      label: Voice stack
+      placeholder: "LiveKit Agents, Twilio, Deepgram + GPT + ElevenLabs"
+  - type: dropdown
+    id: caught
+    attributes:
+      label: Did voice-agent-evals catch it?
+      options: [Didn't try, "No, it missed it", "Partly", "Yes"]

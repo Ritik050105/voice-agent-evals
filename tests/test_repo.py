@@ -74,6 +74,14 @@ class TestRepo(unittest.TestCase):
             self.assertNotIn("]: https://github.com", out)
             self.assertIn("Full history", out)
 
+    def test_community_files(self):
+        for f in ("CODE_OF_CONDUCT.md", "SECURITY.md", "CONTRIBUTING.md", "ACCESSIBILITY.md", "CITATION.cff", "LICENSE",
+                  ".github/PULL_REQUEST_TEMPLATE.md", ".github/ISSUE_TEMPLATE/config.yml", "examples/sample-report/REPORT.md"):
+            self.assertTrue((ROOT / f).exists(), f)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for link in re.findall(r"\]\(((?:examples|CODE_OF|SECURITY|ACCESSIBILITY|CITATION|LICENSE)[^)#]*)\)", readme):
+            self.assertTrue((ROOT / link).exists(), link)
+
     def test_scripts_documented(self):
         skill = SKILL.read_text(encoding="utf-8")
         for p in (ROOT / "skills" / "voice-agent-evals" / "scripts").glob("*.py"):

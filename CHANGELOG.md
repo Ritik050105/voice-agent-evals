@@ -21,6 +21,11 @@ Everything worth checking before production, for any voice agent, and it asks be
 - **References**: dated, sourced provider and platform facts, calling rules by country, and what changes by agent type.
 - `/voice-eval questions`, a symptom table, `--platform-config`, `--fail-on incomplete`; CI also runs on Windows.
 
+- **Community files**: code of conduct, security policy (private vulnerability reporting), accessibility
+  statement, citation file, issue forms (bug, wrong or missing finding, real-call failure, feature) and a
+  pull request template.
+- **Sample report** (`examples/sample-report/`) from the bundled test bot, README badges, and a social preview image (`docs/assets/social-preview.png`).
+
 ### Changed
 - **New verdict INCOMPLETE.** With no critical or high findings, a report is READY FOR PILOT only if intent,
   prompt, conversation and safety were judged. A clean scripts-only CI run is now INCOMPLETE; it still passes

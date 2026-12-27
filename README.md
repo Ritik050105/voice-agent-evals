@@ -2,6 +2,23 @@
 
 **A full evaluation team for your voice agent, installed as one skill.**
 
+[![tests](https://github.com/spiritcoder666/voice-agent-evals/actions/workflows/test.yml/badge.svg)](https://github.com/spiritcoder666/voice-agent-evals/actions/workflows/test.yml)
+[![action self-test](https://github.com/spiritcoder666/voice-agent-evals/actions/workflows/action-selftest.yml/badge.svg)](https://github.com/spiritcoder666/voice-agent-evals/actions/workflows/action-selftest.yml)
+[![release](https://img.shields.io/github/v/release/spiritcoder666/voice-agent-evals?sort=semver)](https://github.com/spiritcoder666/voice-agent-evals/releases)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](#scripts-python-39-no-dependencies)
+[![no dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#scripts-python-39-no-dependencies)
+[![GitHub stars](https://img.shields.io/github/stars/spiritcoder666/voice-agent-evals?style=social)](https://github.com/spiritcoder666/voice-agent-evals/stargazers)
+
+```bash
+npx skills add spiritcoder666/voice-agent-evals
+```
+
+**See what you get:** a [sample report](examples/sample-report/REPORT.md) from the bundled Pipecat + Plivo test bot
+(6 high-severity issues, each with the line of code or recording timestamp behind it).
+
+> If this saves you a bad call in production, a ⭐ helps other voice agent builders find it.
+
 Point your coding agent (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot and 70+ others) at a voice agent and get back a report you can act on: a launch verdict, a scorecard for every part of the system, and the fixes that matter, each backed by a line of code, a transcript turn or a timestamp in a real recording.
 
 It evaluates **everything at once or one part at a time**: the prompt's intent, simulated and replayed real calls, tools and post-call records, cascaded STT → LLM → TTS pipelines, live speech-to-speech models (Gemini Live, OpenAI Realtime), VAD and turn-taking, telephony (Plivo, Twilio, Exotel…), real call recordings and timing, safety and latency.
@@ -260,11 +277,21 @@ The portable core is `skills/voice-agent-evals/`. Harness folders only wire it i
 | Gemini CLI adapter | `.gemini/commands/` | `/voice-eval` command |
 | CI and releases | `action.yml`, `examples/`, `.github/workflows/`, `scripts/` | GitHub Action, example workflow, tests and release automation |
 | Tests | `tests/` | Fixture bot, synthetic recordings, platform exports (Python 3.9 and 3.13) |
-| Docs | `docs/`, `CHANGELOG.md` | Architecture, harness setup, getting started, release notes |
+| Docs and community | `docs/`, `examples/sample-report/`, `CHANGELOG.md`, `.github/ISSUE_TEMPLATE/` | Architecture, harness setup, getting started, sample report, release notes, issue and PR templates |
 
 ## Contributing
 
 Real call failures, config rules, framework scanners, importers and language packs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md); run `python3 -m unittest discover -s tests -p 'test_*.py'` before opening a PR. Release notes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Star history
+
+[![Star history chart](https://api.star-history.com/svg?repos=spiritcoder666/voice-agent-evals&type=Date)](https://star-history.com/#spiritcoder666/voice-agent-evals&Date)
+
+## Community
+
+- Found a failure on a real call? [Share it](https://github.com/spiritcoder666/voice-agent-evals/issues/new?template=real_call_failure.yml) (anonymised) and it becomes a test.
+- Wrong or missing finding? [Tell us](https://github.com/spiritcoder666/voice-agent-evals/issues/new?template=wrong_finding.yml).
+- [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Accessibility](ACCESSIBILITY.md) · [Cite this project](CITATION.cff)
 
 ## License
 

@@ -1,0 +1,44 @@
+name: Bug report
+description: A script fails, the report is wrong, or the skill doesn't behave as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please remove callers' names, numbers and other personal data from anything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran or asked, and what went wrong. Paste the command and the error.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Where you ran it
+      options: [Claude Code, Codex, Gemini CLI, Cursor, OpenCode, Copilot, GitHub Action, Scripts directly, Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: voice-agent-evals version
+      description: From SKILL.md metadata or the release tag.
+      placeholder: "1.3.0"
+  - type: input
+    id: env
+    attributes:
+      label: OS and Python version
+      placeholder: "Windows 11, Python 3.12"
+  - type: textarea
+    id: stack
+    attributes:
+      label: Voice stack (if relevant)
+      description: Framework, telephony provider, models.
+      placeholder: "Pipecat 1.x, Plivo, Gemini Live"
