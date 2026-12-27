@@ -281,7 +281,7 @@ The portable core is `skills/voice-agent-evals/`. Harness folders only wire it i
 
 ## Contributing
 
-Real call failures, config rules, framework scanners, importers and language packs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md); run `python3 -m unittest discover -s tests -p 'test_*.py'` before opening a PR. Release notes are in [CHANGELOG.md](CHANGELOG.md).
+Real call failures, config rules, framework scanners, importers and language packs are welcome. Comment `/assign` on an issue to claim it; every pull request gets tests on Linux and Windows, a title check and automatic labels. See [CONTRIBUTING.md](CONTRIBUTING.md); run `python3 -m unittest discover -s tests -p 'test_*.py'` before opening a PR. Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Star history
 
