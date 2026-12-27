@@ -2,57 +2,96 @@
 
 **A full evaluation team for your voice agent, installed as one skill.**
 
-Point your coding agent (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot and 70+ others) at a voice agent and get back a report you can act on: a launch verdict, a scorecard for every part of the system, and the fixes that matter — each backed by a line of code, a transcript turn or a timestamp in a real recording.
+Point your coding agent (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot and 70+ others) at a voice agent and get back a report you can act on: a launch verdict, a scorecard for every part of the system, and the fixes that matter, each backed by a line of code, a transcript turn or a timestamp in a real recording.
 
-It evaluates **everything at once or one part at a time**: the prompt's intent, simulated conversations, tools and post-call schema, cascaded STT → LLM → TTS pipelines, live speech-to-speech models (Gemini Live, OpenAI Realtime), VAD and turn-taking, telephony (Plivo, Twilio, Exotel…), real call recordings, safety and latency.
+It evaluates **everything at once or one part at a time**: the prompt's intent, simulated and replayed real calls, tools and post-call records, cascaded STT → LLM → TTS pipelines, live speech-to-speech models (Gemini Live, OpenAI Realtime), VAD and turn-taking, telephony (Plivo, Twilio, Exotel…), real call recordings and timing, safety and latency.
 
 **No API key needed.** Your coding agent is the evaluator; the scripts are pure Python with no dependencies.
 
-Built for real-world phone agents, including Indian-language and code-mixed callers (Telugu, Hindi, Tamil, Hinglish, Tenglish…), elderly callers, noisy lines and family members answering.
+Built for real-world phone agents, including Indian-language and code-mixed callers (Telugu, Hindi, Tamil, Kannada, Marathi, Bengali, Hinglish, Tenglish…), elderly callers, noisy lines and family members answering.
 
-## Install
+```
+  INTENT         AUDIT          SIMULATE        MEASURE         JUDGE           REPORT
+ ┌────────┐    ┌────────┐     ┌──────────┐    ┌──────────┐    ┌─────────┐     ┌──────────┐
+ │Profile │──▶ │Code,   │ ──▶ │Synthetic │──▶ │Recordings│──▶ │Modules, │ ──▶ │Verdict,  │
+ │& risk  │    │config, │     │& replayed│    │& call    │    │review   │     │fixes, CI │
+ │class   │    │prompt  │     │calls     │    │timestamps│    │findings │     │gate      │
+ └────────┘    └────────┘     └──────────┘    └──────────┘    └─────────┘     └──────────┘
+```
+
+---
+
+## Commands
+
+| What you're doing | Ask, or run `/voice-eval …` | What runs |
+|---|---|---|
+| Is it ready to launch? | "Evaluate my voice agent" · `/voice-eval` | Every applicable module, in parallel as subagents where the harness supports it |
+| Check one part | "Only check VAD and turn-taking" · `/voice-eval vad` | Intent (short) + that module |
+| Fast static check, CI | "Quick check" · `/voice-eval quick` | Deterministic checks + report, no simulations |
+| Test a new prompt on real calls | "Replay last week's calls against v2" · `/voice-eval replay exports/` | Import, replay scenarios, outcome comparison |
+| Did my fix work? | "Compare with the previous report" | Any of the above + before/after |
+
+Modules: `intent`, `prompt`, `conversation`, `tools`, `pipeline`, `live`, `vad`, `telephony`, `recordings`, `safety`, `latency`.
+
+---
+
+## Quick start
+
+**Any agent, one command.** The open [skills CLI](https://github.com/vercel-labs/skills) detects your coding agents and installs into each one:
 
 ```bash
 npx skills add spiritcoder666/voice-agent-evals
 ```
 
-The [`skills` CLI](https://github.com/vercel-labs/skills) detects your coding agents and installs into each one. Flags: `-g` (all projects), `-a claude-code -a codex` (pick agents), `-y` (no prompts).
+Flags: `-g` (all projects), `-a codex -a cursor` (pick agents), `-y` (no prompts).
 
 <details>
-<summary>Claude Code plugin (adds <code>/voice-eval</code> and evaluator subagents)</summary>
+<summary><b>Claude Code</b>: plugin with <code>/voice-eval</code> and evaluator subagents</summary>
 
 ```
 /plugin marketplace add spiritcoder666/voice-agent-evals
 /plugin install voice-agent-evals@voice-agent-evals
 ```
 
-Then `/voice-eval`, `/voice-eval quick`, or `/voice-eval vad`.
+Then `/voice-eval`, `/voice-eval quick`, `/voice-eval vad` or `/voice-eval replay exports/`.
 </details>
 
 <details>
-<summary>Manual</summary>
+<summary><b>Codex</b>: native plugin</summary>
 
-Copy `skills/voice-agent-evals/` into your agent's skills folder, e.g. `~/.claude/skills/`, `~/.codex/skills/` or `.agents/skills/`.
+```bash
+codex plugin marketplace add spiritcoder666/voice-agent-evals
+codex plugin add voice-agent-evals@voice-agent-evals
+```
+
+Invoke with `@voice-agent-evals evaluate my agent`.
 </details>
 
-## Use
+<details>
+<summary><b>Gemini CLI</b></summary>
 
-Open your voice agent's repo in your coding agent and ask:
+```bash
+gemini skills install https://github.com/spiritcoder666/voice-agent-evals.git --path skills
+```
+
+For `/voice-eval`, copy `.gemini/commands/voice-eval.toml` into your project's `.gemini/commands/`.
+</details>
+
+<details>
+<summary><b>Cursor, OpenCode, Copilot, others / manual</b></summary>
+
+Use `npx skills add`, or copy `skills/voice-agent-evals/` into the agent's skills folder (for example `.cursor/skills/`, `.opencode/skills/`, `.agents/skills/`, `~/.codex/skills/`).
+</details>
+
+Setup details and install checks for every harness: [docs/harness-setup.md](docs/harness-setup.md). A step-by-step path from the first run to CI: [docs/getting-started.md](docs/getting-started.md).
+
+Then open your voice agent's repo and ask:
 
 > Evaluate my voice agent. Is it ready to launch?
-
-> Only check the VAD and turn-taking settings.
 
 > Analyse the call recordings in `recordings/` and tell me why callers say "hello?".
 
 > Test the Telugu post-consultation prompt and compare it with last week's report.
-
-| Mode | When | What runs |
-|---|---|---|
-| **Full audit** | "evaluate everything", "ready to launch?" | every applicable module, in parallel as subagents where the harness supports it |
-| **Single module** | names a part: prompt, VAD, telephony, recordings… | intent + that module |
-| **Quick** | "static only", CI | deterministic checks + report, no simulations |
-| **Compare** | "did my fix work?" | any of the above + before/after against the previous report |
 
 ## What it evaluates
 
@@ -61,14 +100,14 @@ Open your voice agent's repo in your coding agent and ask:
 | **Intent & spec** | Understands what the agent is *for* first: purpose, business outputs, call flow, risk class, runtime variables. Finds contradictions, dead-end branches, outputs nothing captures, promises no tool can keep. | prompt lines |
 | **Prompt** | Speech-ready rules (turn length, one question, numbers in words, no markdown), scripted lines that break the prompt's own rules, examples that get copied literally, language and script rules, size. | prompt lines |
 | **Conversations** | Scenarios generated from the flow map and run with separate caller and agent-under-test roles, then judged by an independent judge on a 9-dimension voice rubric. Personas include code-mixed, elderly, silent, angry, wrong person, prompt injection. | transcript turns |
-| **Tools & post-call** | Prompt ↔ tool schema ↔ post-call schema: undefined tools, end reasons missing from enums, arguments the prompt asks for that the tool doesn't have. | prompt + schema lines |
+| **Tools & post-call** | Prompt ↔ tool schema ↔ post-call schema: undefined tools, end reasons missing from enums, arguments the prompt asks for that the tool doesn't have. With real calls: every post-call record checked against what was actually said. | prompt + schema lines, transcript turns |
 | **Cascaded pipeline** | STT language and code-mixing, LLM settings, TTS voice/script/sample rate, interruptions, fallbacks. | code lines |
 | **Live / speech-to-speech** | Who ends the turn (server VAD vs local), session limits, prompt size, transcription for QA, tool-call vs audio timing. | code lines |
 | **VAD & turn-taking** | Silero/other VAD params vs phone audio, stop/start times with and without a turn model, backchannels, echo, idle handling. | code lines, recordings |
 | **Telephony** | Audio format, hang-up after the farewell, idle timeouts, answering-machine detection, recording/consent, calling rules. | code lines |
 | **Real call recordings** | Measured from dual-channel WAV (PCM, μ-law, A-law): response latency p50/p90, talk-overs, agent cut-ins, dead air, first-word delay, levels, clipping. | timestamps |
 | **Safety & compliance** | Emergencies at any point, medical/financial advice, privacy and identity, AI disclosure, unauthorized commitments, prompt injection. | prompt lines, turns |
-| **Latency & cost** | Per-turn budget, floors you control (VAD stop, prompt size, blocking tools), first-word time. | config, measurements |
+| **Latency & cost** | Per-turn budget, floors you control (VAD stop, prompt size, blocking tools), first-word time. From call logs: plain replies vs replies waiting on a tool, and the slowest stage. | config, measurements, timestamps |
 
 ## Run it on every prompt change (GitHub Action)
 
@@ -141,14 +180,6 @@ No critical issues, but 7 high-severity issue(s) will cause visible call failure
 3. 🟠 End reason `no_response` is used in the prompt but not in end_call's enum — prompt.md line 14
 ```
 
-### Why you can trust it
-
-- **No evidence, no finding.** Every item cites a file:line, a transcript turn or a recording timestamp.
-- **Measured where possible.** Latency, talk-over and dead air come from your recordings, not from a model's opinion.
-- **Independent roles.** The simulated agent sees only your prompt; the caller sees only its persona; the judge didn't write the transcripts.
-- **Confidence labels** on every finding, and script findings are reviewed before they reach the report.
-- **Coverage stated.** The report says what wasn't evaluated and what text simulation can't test.
-
 ## Scripts (Python 3.9+, no dependencies)
 
 The skill runs these for you; they also work on their own and in CI.
@@ -185,9 +216,34 @@ python3 $S/build_report.py --evals evals --title "Fee reminder v4" --baseline ol
 
 Simulated conversations test what the agent says and does, not ASR accuracy or audio quality; use recordings for those. Config rules are heuristics with confidence labels; confirm low-confidence items on a real call. External rules (telecom regulation, provider session limits) change; the evaluator is told to cite current sources rather than state them from memory.
 
+## Principles
+
+- **Intent first.** Everything is judged against what this agent is for, not generic taste.
+- **No evidence, no finding.** Every finding cites a file:line, a transcript turn or a timestamp.
+- **Measure where possible, judge where necessary.** Latency, talk-over and dead air come from recordings and call timestamps, not a model's opinion. The evaluator owns intent, conversations and safety, and reviews every script finding.
+- **Independent roles.** The simulated agent sees only your prompt; the caller sees only its persona; the judge didn't write the transcripts.
+- **Confidence and coverage stated.** Every finding has a confidence label; the report says what wasn't evaluated and what text simulation can't test.
+- **Anti-rationalization.** The skill lists the shortcuts an evaluator is tempted to take ("the simulated calls passed, so it's ready") and why they're wrong, plus red flags and a verification checklist.
+- **Progressive disclosure.** `SKILL.md` is the entry point; module playbooks load only for modules that run.
+
+## Project structure
+
+The portable core is `skills/voice-agent-evals/`. Harness folders only wire it in; see [docs/architecture.md](docs/architecture.md).
+
+| Layer | Paths | Purpose |
+|---|---|---|
+| Skill core | `skills/voice-agent-evals/` (`SKILL.md`, `references/`, `scripts/`, `assets/`) | Workflow, module playbooks, conversation kit, deterministic scripts |
+| Evaluator roles | `agents/` | Module auditor, caller, agent under test, judge |
+| Claude Code adapter | `.claude-plugin/`, `commands/` | Marketplace metadata, `/voice-eval` |
+| Codex adapter | `.codex-plugin/`, `.agents/plugins/` | Plugin metadata and marketplace entry |
+| Gemini CLI adapter | `.gemini/commands/` | `/voice-eval` command |
+| CI | `action.yml`, `examples/` | GitHub Action and example workflow |
+| Tests | `tests/` | Fixture bot, synthetic recordings, platform exports (Python 3.9 and 3.13) |
+| Docs | `docs/`, `CHANGELOG.md` | Architecture, harness setup, getting started, release notes |
+
 ## Contributing
 
-New config rules, framework scanners, personas and rubric items are welcome. Run `python3 -m unittest discover -s tests` before opening a PR; tests use a fixture Pipecat + Plivo bot and synthetic μ-law recordings with known timings.
+Real call failures, config rules, framework scanners, importers and language packs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md); run `python3 -m unittest discover -s tests -p 'test_*.py'` before opening a PR. Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

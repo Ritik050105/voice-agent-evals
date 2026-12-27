@@ -1,0 +1,15 @@
+description = "Evaluate a voice agent: full audit, quick static check, or one module"
+
+prompt = """
+Use the voice-agent-evals skill to evaluate the voice agent in this project.
+
+Request: {{args}}
+
+- No arguments or "full": run the full audit (every applicable module, as subagents if available).
+- "quick": run only the deterministic audit and build the report.
+- A module name (intent, prompt, conversation, tools, pipeline, live, vad, telephony, recordings, safety, latency): run intent (short) plus that module, then build the report.
+- "replay": import the real calls given, build replay scenarios, run them and compare outcomes.
+- Paths in the request are the inputs (prompt file, project folder, recordings, call exports).
+
+Finish with the verdict, the top three fixes with their evidence, and what was not covered.
+"""

@@ -56,7 +56,7 @@ One JSON object per line in `evals/transcripts/<scenario_id>.jsonl` (for repeate
 `<scenario_id>__run2.jsonl`):
 
 ```jsonl
-{"type": "meta", "scenario_id": "fee-dispute-telugu", "run": 1, "mode": "in-harness", "agent_model": "claude (simulated)", "ended_by": "agent"}
+{"type": "meta", "scenario_id": "fee-dispute-telugu", "run": 1, "mode": "in-harness", "agent_model": "in-harness (simulated)", "ended_by": "agent"}
 {"type": "turn", "role": "agent", "text": "నమస్తే, నేను Sunrise School నుండి మాట్లాడుతున్నాను..."}
 {"type": "turn", "role": "caller", "text": "haa cheppandi"}
 {"type": "tool_call", "name": "log_dispute", "arguments": {"method": "UPI"}}

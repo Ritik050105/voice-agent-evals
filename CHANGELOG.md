@@ -1,0 +1,75 @@
+# Changelog
+
+All notable changes to voice-agent-evals. Versions follow [semantic versioning](https://semver.org);
+the format follows [Keep a Changelog](https://keepachangelog.com).
+
+## [1.2.0] - 2026-12-27
+
+Real calls in the loop, and the skill now connects to more harnesses.
+
+### Added
+- **Real call import** (`import_transcripts.py`): Vapi call objects and end-of-call reports, Retell
+  calls (word timings, tool calls), LiveKit session history, OpenAI-style message lists (Pipecat
+  context dumps), generic JSON and `Agent: / Caller:` text become standard transcripts with turn
+  timing, tool calls and the end reason. Platform post-call data (Retell `call_analysis`, Vapi
+  `analysis`) is written as records for the post-call check.
+- **Replay regression suites** (`make_replay.py`): each real caller becomes a scenario replayed
+  against a new prompt, `adaptive` or `strict`, checking the agent still reaches the same outcome.
+  Supported by the in-harness simulation protocol, the caller subagent and `simulate.py`.
+- **Timing from call logs** (`analyze_timing.py`): reply gaps from platform timestamps, split into
+  plain replies and replies that waited on a tool; per-stage timing lines (STT, LLM, TTS, tool) with
+  the slowest stage named; dead air in recordings matched to the tool call that caused it.
+- **Outcome coverage** in the report: end reasons the prompt defines that no simulated or real call reached.
+- **HTML report** (`build_report.py --html`, `html_report.py`): one self-contained page, no scripts or external assets.
+- **Replay mode** for `/voice-eval replay <exports>`.
+- **Harness adapters**: Codex plugin (`.codex-plugin/`, `.agents/plugins/`) and a Gemini CLI
+  `/voice-eval` command (`.gemini/commands/`).
+- **Personas**: Tanglish, Kanglish, Marathi, Bengali and Spanglish code-mixed callers.
+- **Docs**: architecture, harness setup, getting started; `AGENTS.md`, `CONTRIBUTING.md`.
+- `SKILL.md` gains common rationalizations, red flags and a verification checklist for the evaluator.
+
+### Changed
+- `check_postcall.py` reads transcripts through the shared importer, so it accepts every supported format.
+- `audit.py` runs timing analysis whenever `--transcripts` is given.
+- The GitHub Action uploads the HTML report.
+
+## [1.1.0] - 2026-12-27
+
+### Added
+- **GitHub Action** (`action.yml`, `examples/voice-agent-evals.yml`): static audit on pull requests,
+  verdict as a PR comment and job summary, report artifact, fail on `critical` or `high`.
+- **Post-call data check** (`check_postcall.py`, `audit.py --records`): compares each post-call
+  record with its transcript. Flags a family member logged as a wrong number (critical), a callback
+  time nobody said, a time said but not captured, enum values outside the schema, empty required
+  fields and numbers never spoken. Keyword rules for English, Hindi, Telugu and Tamil.
+- `build_report.py --fail-on critical|high|never` and `evals/summary.md` for CI.
+- **Mono recording warning**: a finding plus a banner under the verdict, with how to get dual-channel recordings.
+- **Personas**: changes their mind halfway, family member giving a callback time, asks to repeat a
+  number, background noise or a second speaker.
+
+### Fixed
+- Prompt length lint counts estimated tokens (limit about 8k) instead of words, so long
+  romanized-Indic prompts are no longer flagged early, and every lint finding carries real evidence.
+
+## [1.0.0] - 2026-12-19
+
+### Added
+- Full evaluation, one module or all at once: intent, prompt, conversations, tools and post-call
+  schema, cascaded pipelines, live speech-to-speech models, VAD and turn-taking, telephony, call
+  recordings, safety and latency.
+- Deterministic scripts: project scanner (AST, skips secrets), config rules, prompt lint, tool and
+  schema cross-checks, recording measurements (PCM, μ-law, A-law), transcript checks, merged report with verdict.
+- Swarm mode with module auditor, caller, agent-under-test and judge subagents; `/voice-eval`
+  command; plugin marketplace metadata.
+- Before/after comparison with `--baseline`.
+
+## [0.1.0] - 2026-12-17
+
+### Added
+- Initial release: simulated-call testing of a voice agent prompt with code-mixed and Indian-language
+  personas, an independent judge and a per-scenario report.
+
+[1.2.0]: https://github.com/spiritcoder666/voice-agent-evals/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/spiritcoder666/voice-agent-evals/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/spiritcoder666/voice-agent-evals/compare/v0.1.0...v1.0.0
+[0.1.0]: https://github.com/spiritcoder666/voice-agent-evals/releases/tag/v0.1.0

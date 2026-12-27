@@ -1,0 +1,25 @@
+{
+  "name": "voice-agent-evals",
+  "version": "1.2.0",
+  "description": "Full voice agent evaluation: intent, prompt, conversations, tools and post-call data, cascaded and live pipelines, VAD, telephony, recordings, real-call replay, safety and latency, with one evidence-backed report. No API key needed.",
+  "author": {
+    "name": "spiritcoder666",
+    "url": "https://github.com/spiritcoder666"
+  },
+  "homepage": "https://github.com/spiritcoder666/voice-agent-evals",
+  "repository": "https://github.com/spiritcoder666/voice-agent-evals",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Voice Agent Evals",
+    "shortDescription": "Evaluate phone and voice AI agents with an evidence-backed launch verdict.",
+    "longDescription": "Evaluates a voice agent end to end or one part at a time: prompt intent, simulated and replayed calls, tools and post-call records, STT-LLM-TTS and speech-to-speech pipelines, VAD, telephony, recordings, safety and latency. Every finding cites a line of code, a transcript turn or a recording timestamp.",
+    "developerName": "spiritcoder666",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": [
+      "Evaluate my voice agent. Is it ready to launch?",
+      "Check only the VAD and turn-taking settings of my voice agent"
+    ]
+  }
+}

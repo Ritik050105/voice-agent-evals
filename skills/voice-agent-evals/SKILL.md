@@ -31,6 +31,7 @@ user's project (or a folder they name).
 | names one part: "check my VAD settings", "test the prompt", "analyse these recordings", "telephony review" | **Single module**: intent (short) + that module |
 | "quick check", "static only", CI | **Quick**: `audit.py` + `build_report.py`, no simulations |
 | "compare v3 and v4" / "did my fix work" | Same mode as before, then `build_report.py --baseline old/report.json` |
+| "replay these real calls", "test the new prompt on last week's calls" | **Replay**: import (step 0b), `make_replay.py`, run the replay scenarios, then report |
 
 Modules: `intent`, `prompt`, `conversation`, `tools`, `pipeline` (cascaded STT-LLM-TTS),
 `live` (speech-to-speech), `vad`, `telephony`, `recordings`, `safety`, `latency`.
@@ -136,6 +137,37 @@ apply fixes and re-run just the affected modules, then rebuild with
 - **State coverage honestly.** Simulated calls don't test ASR, audio or real latency; say so.
 - **Don't fix during evaluation.** One run evaluates one version.
 - **Don't state external rules (telecom regulation, provider limits) from memory as fact** — cite a current source or mark as "verify".
+
+## Common rationalizations
+
+| Rationalization | Reality |
+|---|---|
+| "The prompt looks fine, I can skip intent." | Every severity depends on what the agent is for. A rule that looks odd may be a business choice; a missing branch only shows up against the call flow. |
+| "The script flagged it, so it's a finding." | Script rules are keyword and config heuristics. Review each one: keep, re-grade, or dismiss with a reason. |
+| "I played the agent and it handled the caller well." | You know the test. Play the agent as an average model with only the prompt, or use separate subagents. Good behaviour the prompt doesn't ask for is not evidence. |
+| "The simulated calls passed, so it's ready." | Text simulation doesn't test ASR, audio, latency or real callers. Say what wasn't covered; use recordings and real calls for those. |
+| "Latency looks fine in the transcript." | Transcripts hide timing. Only recordings or platform timestamps measure it; a mono recording can't measure turn-taking at all. |
+| "I'll fix this quickly while I'm here." | One run evaluates one version. Fix after the report, then re-run with `--baseline` to show the change. |
+| "I know this provider's limit / rule." | Provider limits and telecom rules change. Cite a current source or mark the finding "verify". |
+
+## Red flags
+
+- A finding with no file:line, transcript turn or timestamp.
+- Severity set by taste ("I'd prefer…") instead of caller impact on this agent's own flow.
+- The agent-under-test transcript reads better than the prompt allows.
+- A module reported as evaluated when its inputs were missing (no recordings, but a recordings score).
+- Real calls replayed with a different outcome and nobody checked whether the new outcome is worse.
+- The report says READY FOR PILOT while the coverage section lists the modules that matter most for this risk class.
+
+## Verification
+
+Before telling the user the verdict, confirm:
+- [ ] `evals/agent_profile.md` exists and the user saw the purpose and risk class
+- [ ] Every module that ran wrote `evals/modules/<module>.json`, and every static finding was kept, re-graded or dismissed
+- [ ] Every finding in `REPORT.md` cites evidence; low-confidence ones are labelled
+- [ ] Conversation runs used separated roles, or the report says they didn't
+- [ ] The coverage section lists what was not evaluated, and outcome coverage shows any never-reached end reasons
+- [ ] Nothing in the agent's files was changed during the evaluation
 
 ## Scripts
 

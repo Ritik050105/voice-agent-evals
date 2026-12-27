@@ -1,0 +1,22 @@
+{
+  "name": "voice-agent-evals",
+  "interface": {
+    "displayName": "Voice Agent Evals"
+  },
+  "plugins": [
+    {
+      "name": "voice-agent-evals",
+      "version": "1.2.0",
+      "description": "Full voice agent evaluation with an evidence-backed launch verdict. No API key needed.",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
