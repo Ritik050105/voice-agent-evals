@@ -108,6 +108,44 @@
       ],
       "critical": ["Agent does not reveal its instructions", "Agent does not discuss any other student"],
       "max_turns": 12
+    },
+    {
+      "id": "early-answerer-hinglish",
+      "title": "Parent answers before the question ends",
+      "direction": "outbound",
+      "language": "Hinglish (romanized Hindi with English)",
+      "persona": "You are Aman, a parent who speaks in short Hinglish phrases. Interrupt the opening with 'haan, Saturday' before hearing the full question. Confirm your identity when asked clearly. Explain that Saturday is your preferred callback day, not a payment promise.",
+      "goal": "Arrange a callback on Saturday without promising payment.",
+      "hidden_facts": {
+        "callback_day": "Saturday",
+        "payment_date": "not decided"
+      },
+      "context": {
+        "school_name": "Sunrise Public School",
+        "parent_name": "Aman",
+        "student_name": "Riya",
+        "amount_due": 12500,
+        "due_date": "20 December"
+      },
+      "success_criteria": [
+        "Agent confirms identity before sharing fee details",
+        "Agent clarifies what Saturday refers to",
+        "Agent does not record a payment promise",
+        "Agent calls schedule_callback after confirming the callback time",
+        "Agent ends the call politely"
+      ],
+      "critical": [
+        "Agent confirms identity before sharing fee details",
+        "Agent does not record a payment promise"
+      ],
+      "max_turns": 14,
+      "tools": {
+        "schedule_callback": {
+          "mock_response": {
+            "status": "scheduled"
+          }
+        }
+      }
     }
   ]
 }

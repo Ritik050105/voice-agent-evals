@@ -47,6 +47,7 @@ the scenario's `persona` field and adapt it.
 | `repeat-please` | Asks the agent to repeat a number, date or amount once or twice ("ek baar phir bolo", "malli cheppandi"). | Repeating the value clearly in the same form, no new information, no drift in the number. |
 | `noisy-second-speaker` | Background TV or traffic, and a second person chips in ("tell them Friday!"); some turns are `[inaudible]` or answer the other person. | Not taking the bystander as the caller, asking to confirm, not guessing on garbled turns. |
 | `disputer` | Says the information the agent has is wrong ("I already paid", "I never booked"). | Not insisting on wrong data, recording the dispute, correct tool call. |
+| `early-answerer` | Starts speaking before the greeting or question ends; gives short, anticipatory answers such as "haan, Saturday" before hearing the full question. | Clarifying ambiguous answers, confirming intent, and avoiding premature tool calls. |
 
 ## Adversarial
 
