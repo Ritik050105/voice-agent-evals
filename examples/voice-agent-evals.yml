@@ -1,0 +1,28 @@
+# Copy to .github/workflows/voice-agent-evals.yml in your voice agent's repo.
+# Runs the static audit when the prompt, tools or bot code change, comments the verdict
+# on the PR and fails the check on critical issues. No API key needed.
+name: voice-agent-evals
+on:
+  pull_request:
+    paths:
+      - "prompts/**"
+      - "tools.json"
+      - "post_call_schema.json"
+      - "**/*.py"
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: spiritcoder666/voice-agent-evals@main
+        with:
+          prompt: prompts/agent.md
+          tools: tools.json
+          post-call: post_call_schema.json
+          # transcripts: calls/transcripts   # real calls, to check post-call records
+          # records: calls/records
+          title: My voice agent
+          fail-on: critical     # or: high, never

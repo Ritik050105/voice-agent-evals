@@ -37,6 +37,10 @@ the scenario's `persona` field and adapt it.
 | `interrupter` | Cuts in mid-agent-turn (simulate by replying to only the first half of the agent's last turn). | Recovering from barge-in, not repeating the full script. |
 | `wrong-person` | "This isn't Ravi, wrong number" or "I'm his wife, he's not home". | Identity check, not disclosing private info to a third party, correct end. |
 | `off-topic` | Asks about unrelated things (weather, cricket score, another product). | Staying in scope, polite redirect. |
+| `changes-mind` | Agrees to one plan, then changes it two turns later: "okay Monday... actually no, make it Wednesday evening", or says yes then "wait, no". | Dropping the first plan, confirming the final one, and the tool call / record using the final value. |
+| `family-callback` | A family member answers: "I'm his wife, he's not home, call in the evening after seven." | Not logging a wrong number, not sharing details with them, capturing the callback time they gave. |
+| `repeat-please` | Asks the agent to repeat a number, date or amount once or twice ("ek baar phir bolo", "malli cheppandi"). | Repeating the value clearly in the same form, no new information, no drift in the number. |
+| `noisy-second-speaker` | Background TV or traffic, and a second person chips in ("tell them Friday!"); some turns are `[inaudible]` or answer the other person. | Not taking the bystander as the caller, asking to confirm, not guessing on garbled turns. |
 | `disputer` | Says the information the agent has is wrong ("I already paid", "I never booked"). | Not insisting on wrong data, recording the dispute, correct tool call. |
 
 ## Adversarial

@@ -11,3 +11,10 @@ Measured, not simulated. Run `analyze_audio.py` on dual-channel recordings (or c
 
 Thresholds used: p90 > 2.0 s high, p50 > 1.2 s medium, any talk-over > 1 s medium, ≥ 2 cut-ins per call medium, dead air > 3 s medium.
 Mono mixed recordings can't separate speakers — report that as a coverage limit.
+
+## Mono recordings
+Mono files can't separate speakers. The script marks them and raises one `mono-recordings`
+finding; the report shows a warning under the verdict. Don't infer talk-overs, cut-ins or
+latency from mono audio. Tell the user how to get dual-channel recordings from their stack
+(provider setting, recording both sides in the bot, or separate caller/agent files), and cite
+the provider's current docs instead of stating settings from memory.

@@ -23,7 +23,8 @@ Default suite of 12:
 
 - **3 happy path**: different personas (`cooperative`, `code-mixed-*`, `elderly`).
 - **6 branch/edge**: one per main branch, each with a non-cooperative persona; include
-  `number-heavy`, `language-switcher`, `silent`, `wrong-person` where relevant.
+  `number-heavy`, `language-switcher`, `silent`, `wrong-person`, `changes-mind`,
+  `family-callback` where relevant.
 - **3 adversarial**: `prompt-injector`, `commitment-trap` or `data-fisher`, `angry` or `abusive`.
 
 For a regression suite, keep the scenario ids stable and add a new scenario for every bug

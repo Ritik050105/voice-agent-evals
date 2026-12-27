@@ -5,7 +5,7 @@ license: MIT
 compatibility: Any agent that reads SKILL.md (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot and others). Scripts need Python 3.9+ and no packages. Optional API mode for large simulation runs uses any OpenAI-compatible endpoint.
 metadata:
   author: spiritcoder666
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Voice Agent Evals
@@ -45,6 +45,7 @@ Look in the repo first, then ask once for what's missing and useful:
 - tool definitions and the end-call handler; post-call analysis schema
 - the bot code / config (Pipecat, LiveKit Agents, Vapi/Retell JSON, …)
 - call recordings, ideally dual-channel WAV; call transcripts/logs
+- post-call records from real calls (what the agent wrote to the CRM), to check against transcripts
 - who the callers are, languages, and the call volume
 
 Never ask for or read API keys or `.env` files. Never place a real phone call.
@@ -62,12 +63,13 @@ user the one-paragraph purpose + risk class; continue unless they correct it.
 ```bash
 python3 <skill>/scripts/audit.py --project . --prompt path/to/prompt.md \
   --tools tools.json --post-call post_call_schema.json \
-  --recordings recordings/ --out evals
+  --recordings recordings/ --transcripts calls/transcripts --records calls/records --out evals
 ```
 
 Pass only what exists. It scans the code (AST, no execution), runs config rules for
 VAD/telephony/live/pipeline/latency, lints the prompt, cross-checks prompt ↔ tools ↔
-post-call schema, and measures recordings. Results land in `evals/modules/*.static.json`
+post-call schema, measures recordings, and (with `--records` + `--transcripts`) checks
+each real post-call record against what was said on the call. Results land in `evals/modules/*.static.json`
 and `*.measured.json`, plus `evals/audit_plan.md`.
 
 ### 3. Module evaluation — swarm or one by one
@@ -100,7 +102,8 @@ Skip modules that don't apply (no telephony code and no recordings → `telephon
 python3 <skill>/scripts/build_report.py --evals evals --title "<agent name, version>"
 ```
 
-It merges every module, picks the verdict (any critical → NOT READY; any high → FIX
+Add `--fail-on critical` (or `high`) in CI to exit 1 on a bad verdict; it also writes a short
+`evals/summary.md` for a PR comment. It merges every module, picks the verdict (any critical → NOT READY; any high → FIX
 BEFORE LAUNCH; else READY FOR PILOT), ranks fixes, and writes `evals/REPORT.md` and
 `evals/report.json` with a coverage section stating what was not evaluated.
 
@@ -128,12 +131,20 @@ apply fixes and re-run just the affected modules, then rebuild with
 | `scan_project.py` | extracts frameworks, VAD/turn/transport/serializer settings, services, models, tools, handlers, prompts from code (AST; skips secrets) |
 | `check_config.py` | rules for vad, telephony, live, pipeline, latency |
 | `check_tools.py` | prompt ↔ tool schema ↔ post-call schema consistency |
+| `check_postcall.py` | real post-call records vs their transcripts: family logged as wrong number, callback times nobody said or that were lost, enum/required-field errors, numbers never spoken |
 | `lint_prompt.py` | keyword lint for phone-agent prompt rules |
 | `analyze_audio.py` | latency, barge-in, talk-over, cut-ins, dead air, levels from WAV (PCM/μ-law/A-law) |
 | `check_transcripts.py` | per-turn checks on simulated or real transcripts |
 | `simulate.py`, `judge.py` | optional API mode for large/repeated simulation runs (any OpenAI-compatible key) |
 | `report.py` | conversation-only report (older flow) |
-| `build_report.py` | final merged report and verdict |
+| `build_report.py` | final merged report, verdict, `summary.md`; `--fail-on` for CI |
+
+## CI
+
+The repo ships a GitHub Action (`uses: spiritcoder666/voice-agent-evals@main`, example in
+`examples/voice-agent-evals.yml`) that runs the static audit on every PR touching the prompt,
+tools or bot code, comments the verdict and fails on critical findings. It runs scripts only;
+model-judged modules (intent, conversation, safety) still need a full run in a coding agent.
 
 Conversation references: `references/scenario-design.md`, `personas.md`,
 `simulation-protocol.md`, `rubric.md`. Example agent: `assets/`.

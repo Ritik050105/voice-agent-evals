@@ -122,6 +122,23 @@ def verdict(all_f):
     return "READY FOR PILOT", "No critical or high issues found in what was evaluated. Watch the medium items in a small pilot."
 
 
+FAIL_ON = {"critical": ("NOT READY",), "high": ("NOT READY", "FIX BEFORE LAUNCH"), "never": ()}
+
+
+def summary_md(title, v, why, counts, top, missing):
+    """Short markdown for a PR comment or CI job summary."""
+    icon = {"NOT READY": "🔴", "FIX BEFORE LAUNCH": "🟠", "READY FOR PILOT": "🟢"}[v]
+    L = [f"### {icon} voice-agent-evals: {v}", "", f"**{esc(title)}**: {why}", "",
+         " · ".join(f"{ICON[s]} {counts[s]} {s}" for s in SEVERITIES if counts.get(s)) or "No findings.", ""]
+    for f in top[:5]:
+        e = f["evidence"][0] if f["evidence"] else None
+        where = f" (`{e['source']}{(' ' + e['location']) if e and e['location'] else ''}`)" if e else ""
+        L.append(f"- {ICON[f['severity']]} {esc(f['title'])}{where}")
+    if missing:
+        L += ["", f"<sub>Not evaluated: {', '.join(missing)}. Static checks only unless a full audit ran.</sub>"]
+    return "\n".join(L) + "\n"
+
+
 def build(evals, title, baseline):
     mods = load_modules(evals)
     conv = conversation_from(evals)
@@ -143,6 +160,11 @@ def build(evals, title, baseline):
     L = [f"# Voice agent evaluation: {title}", "",
          f"_Generated {dt.datetime.now().strftime('%Y-%m-%d %H:%M')} by voice-agent-evals._", "",
          f"## Verdict: **{v}**", "", why, ""]
+    rec_files = (mods.get("recordings") or {}).get("metrics", {}).get("files") or []
+    mono = [r for r in rec_files if str(r.get("mode", "")).startswith("mono")]
+    if mono:
+        L += [f"> ⚠️ **{len(mono)} of {len(rec_files)} recording(s) are mono.** Talk-overs, cut-ins and response latency were not "
+              "measured for them, so the recordings score covers levels and dead air only. Record agent and caller on separate channels.", ""]
     counts = Counter(f["severity"] for f in all_f)
     L.append(" · ".join(f"{ICON[s]} {counts[s]} {s}" for s in SEVERITIES if counts[s]) or "No findings.")
     L += ["", "## Scorecard", "", "| Module | Status | Score | 🔴 | 🟠 | 🟡 | ⚪ | Evidence from |", "|---|---|---|---|---|---|---|---|"]
@@ -212,7 +234,7 @@ def build(evals, title, baseline):
                  "audio quality or real latency — those come from the recordings module.")
     L.append("- Every finding cites a file, line, turn or timestamp. Static rules are heuristics: findings marked low confidence "
              "should be confirmed on a real call before acting.")
-    report = {"title": title, "verdict": v, "why": why, "counts": dict(counts),
+    report = {"title": title, "verdict": v, "summary_md": summary_md(title, v, why, counts, top, missing), "why": why, "counts": dict(counts),
               "modules": {m: {"status": r["status"], "score": r.get("final_score"), "origins": sorted(r["origins"]),
                               "summaries": r["summaries"], "metrics": r["metrics"]} for m, r in mods.items()},
               "findings": all_f}
@@ -224,6 +246,8 @@ def main():
     ap.add_argument("--evals", default="evals")
     ap.add_argument("--title", default="voice agent")
     ap.add_argument("--baseline", help="report.json from a previous run")
+    ap.add_argument("--fail-on", choices=["critical", "high", "never"], default="never",
+                    help="exit 1 if the verdict is NOT READY (critical) or also FIX BEFORE LAUNCH (high); for CI")
     args = ap.parse_args()
     evals = Path(args.evals)
     if not (evals / "modules").exists() and not (evals / "judgements.json").exists() and not (evals / "checks.json").exists():
@@ -232,7 +256,11 @@ def main():
     (evals / "REPORT.md").write_text(md, encoding="utf-8")
     (evals / "report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2, default=list), encoding="utf-8")
     print(f"Verdict: {rep['verdict']} — {rep['why']}")
-    print(f"Wrote {evals / 'REPORT.md'} and {evals / 'report.json'}")
+    (evals / "summary.md").write_text(rep["summary_md"], encoding="utf-8")
+    print(f"Wrote {evals / 'REPORT.md'}, {evals / 'report.json'} and {evals / 'summary.md'}")
+    if rep["verdict"] in FAIL_ON[args.fail_on]:
+        print(f"Failing: verdict {rep['verdict']} with --fail-on {args.fail_on}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

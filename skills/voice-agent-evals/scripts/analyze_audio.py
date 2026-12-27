@@ -276,6 +276,17 @@ def findings_for(results):
         if r.get("agent_level_dbfs") is not None and r["agent_level_dbfs"] < -35:
             F.append(finding("recordings", f"quiet-agent-{name}", f"{name}: agent speech level {r['agent_level_dbfs']} dBFS is quiet", "low", origin="measured",
                              evidence=[ev(r["file"])], impact="Callers in noisy places can't hear the agent.", fix="Normalise TTS output to about -20 dBFS."))
+    mono = [r for r in results if str(r.get("mode", "")).startswith("mono")]
+    if mono:
+        F.append(finding("recordings", "mono-recordings",
+                         f"{len(mono)} of {len(results)} recording(s) are mono: talk-overs, cut-ins and response latency were not measured for them",
+                         "medium", origin="measured",
+                         evidence=[ev(r["file"], quote=f"{r.get('channels', 1)} channel, {r.get('duration_s')} s") for r in mono[:5]],
+                         impact="On a mixed recording you can't tell who spoke over whom, so turn-taking problems stay invisible.",
+                         fix="Record agent and caller on separate channels: turn on dual-channel/stereo recording in your telephony "
+                             "provider (on Twilio, RecordingChannels=dual; check your provider's docs for the equivalent), "
+                             "or record both sides in the bot (e.g. Pipecat AudioBufferProcessor with num_channels=2), "
+                             "or pass separate files with --caller/--agent."))
     return F
 
 

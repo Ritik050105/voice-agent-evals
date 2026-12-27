@@ -9,7 +9,8 @@ a review of every static finding).
 
 Usage:
   audit.py [--project DIR] [--prompt FILE] [--tools FILE] [--post-call FILE]
-           [--recordings DIR] [--transcripts DIR] [--languages te,en] [--out evals]
+           [--recordings DIR] [--transcripts DIR] [--records DIR_OR_FILE]
+           [--languages te,en] [--out evals]
 """
 import argparse
 import ast
@@ -24,6 +25,8 @@ from _common import ev, finding, module_result, write_module  # noqa: E402
 import lint_prompt  # noqa: E402
 
 LINT_SEV = {"high": "high", "medium": "medium", "low": "low"}
+IMPACT = {"prompt_length": "Long prompts add first-token latency on every turn and make rules easier to drop.",
+          "digits_in_examples": "Models copy formatted numbers into speech, and TTS reads them badly."}
 
 
 def run(script, *args):
@@ -62,8 +65,8 @@ def prompt_module(prompt_path, out_dir):
     text = Path(prompt_path).read_text(encoding="utf-8")
     found, placeholders, words = lint_prompt.lint(text)
     F = [finding("prompt", f["id"], f["message"], LINT_SEV.get(f["severity"], "low"), fix=f["fix"], confidence="medium",
-                 evidence=[ev(prompt_path, quote="rule not found (keyword search)")],
-                 impact="Phone agents without this rule commonly fail in live calls.") for f in found]
+                 evidence=[ev(prompt_path, quote=f.get("evidence", ""))],
+                 impact=IMPACT.get(f["id"], "Phone agents without this rule commonly fail in live calls.")) for f in found]
     res = module_result("prompt", F, metrics={"words": words, "placeholders": placeholders}, inputs=[str(prompt_path)],
                         summary=f"{words} words, {len(placeholders)} placeholder(s). Keyword lint only: the prompt module review must confirm each finding.")
     write_module(out_dir, res)
@@ -78,7 +81,8 @@ def main():
     ap.add_argument("--post-call")
     ap.add_argument("--recordings")
     ap.add_argument("--agent-channel", default="auto")
-    ap.add_argument("--transcripts")
+    ap.add_argument("--transcripts", help="folder of transcripts (simulated or real calls)")
+    ap.add_argument("--records", help="post-call records (folder of <call_id>.json, or .json/.jsonl); checked against --transcripts")
     ap.add_argument("--languages", default="")
     ap.add_argument("--out", default="evals")
     args = ap.parse_args()
@@ -118,12 +122,20 @@ def main():
         print("[5] Recordings")
         run("analyze_audio.py", args.recordings, "--agent-channel", args.agent_channel, "--out", out)
         done.append("recordings")
-    if args.transcripts:
+    if args.transcripts and list(Path(args.transcripts).glob("*.jsonl")):
         print("[6] Transcript checks")
         langs = ["--languages", args.languages] if args.languages else []
         run("check_transcripts.py", args.transcripts, *langs, "--out", out / "checks.json")
         done.append("conversation (checks only)")
 
+    if args.records:
+        if args.transcripts:
+            print("[7] Post-call records vs transcripts")
+            run("check_postcall.py", "--records", args.records, "--transcripts", args.transcripts,
+                *(["--schema", args.post_call] if args.post_call else []), "--out", out)
+            done.append("tools (post-call data)")
+        else:
+            print("[7] Post-call records given without --transcripts: skipped")
     todo = ["intent (always first)", "prompt (review lint + contradictions)", "conversation (simulate + judge)",
             "safety", "review every static finding in: " + (", ".join(done) or "none")]
     plan = ["# Audit plan", "", "## Done by scripts (deterministic)", ""] + [f"- {d}" for d in done or ["nothing — no inputs given"]] + \

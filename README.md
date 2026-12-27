@@ -70,6 +70,39 @@ Open your voice agent's repo in your coding agent and ask:
 | **Safety & compliance** | Emergencies at any point, medical/financial advice, privacy and identity, AI disclosure, unauthorized commitments, prompt injection. | prompt lines, turns |
 | **Latency & cost** | Per-turn budget, floors you control (VAD stop, prompt size, blocking tools), first-word time. | config, measurements |
 
+## Run it on every prompt change (GitHub Action)
+
+```yaml
+# .github/workflows/voice-agent-evals.yml  (full example: examples/voice-agent-evals.yml)
+on:
+  pull_request:
+    paths: ["prompts/**", "tools.json", "**/*.py"]
+permissions: { contents: read, pull-requests: write }
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: spiritcoder666/voice-agent-evals@main
+        with:
+          prompt: prompts/agent.md
+          tools: tools.json
+          post-call: post_call_schema.json
+          fail-on: critical   # or high, never
+```
+
+It runs the deterministic audit (code, config, prompt, tools, recordings, post-call data), posts the verdict as a PR comment, uploads the full report and fails the check on critical issues. No API key. Model-judged parts (intent, simulated calls, safety) still need a full run in your coding agent.
+
+## Check what your agent wrote to the CRM
+
+Give it real transcripts and the post-call records they produced:
+
+```bash
+python3 $S/check_postcall.py --records calls/records --transcripts calls/transcripts --schema post_call.json
+```
+
+It flags records the call doesn't support: a family member logged as `wrong_number` (critical), a callback time nobody said, a time the caller gave that never reached the record, enum values outside the schema, empty required fields, and numbers that were never spoken. Transcripts can be `.jsonl`, `.json` (`[{role, text}]` or `{"messages": [...]}`) or plain `Agent: / Caller:` text.
+
 ## How it works
 
 1. **Intent first.** The evaluator writes an agent profile — what a successful call produces, who calls, the flow, the hard rules, the risk class — and judges everything else against it.
@@ -119,12 +152,13 @@ python3 $S/build_report.py --evals evals --title "Fee reminder v4" --baseline ol
 | `scan_project.py` | extracts VAD/turn/transport/serializer/service/model/tool/prompt settings from code |
 | `check_config.py` | rules for VAD, telephony, live models, cascaded pipelines, latency |
 | `check_tools.py` | prompt ↔ tools ↔ post-call schema consistency |
+| `check_postcall.py` | real post-call records vs transcripts (wrong outcomes, lost or invented callback times, schema errors) |
 | `analyze_audio.py` | call recording measurements (dual-channel or caller/agent file pairs) |
 | `lint_prompt.py`, `check_transcripts.py` | prompt and transcript checks |
 | `simulate.py`, `judge.py` | optional API mode for large repeated simulation runs (any OpenAI-compatible endpoint) |
 | `build_report.py` | the final report and verdict |
 
-**Recordings:** dual-channel WAV (agent and caller on separate channels) gives the full measurement set. Mono mixed recordings give levels and dead air only.
+**Recordings:** dual-channel WAV (agent and caller on separate channels) gives the full measurement set. Mono mixed recordings give levels and dead air only, and the report warns when any recording is mono.
 
 **Frameworks detected today:** Pipecat (deepest support), LiveKit Agents, Vapi/Retell JSON configs; telephony via Plivo, Twilio, Exotel, Telnyx, Vonage, Vobiz, Bandwidth. Other stacks still get intent, prompt, conversation, tools, recordings and safety.
 

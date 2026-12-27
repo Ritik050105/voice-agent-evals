@@ -11,6 +11,10 @@ import argparse
 import json
 import re
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import estimate_tokens  # noqa: E402
 
 CHECKS = [
     {
@@ -94,14 +98,16 @@ def lint(text):
     lower = text.lower()
     for c in CHECKS:
         if not re.search(c["pattern"], lower, re.IGNORECASE):
-            findings.append({k: c[k] for k in ("id", "severity", "message", "fix")})
+            findings.append(dict({k: c[k] for k in ("id", "severity", "message", "fix")}, evidence="rule not found (keyword search)"))
 
     words = len(text.split())
-    if words > 2500:
+    tokens = estimate_tokens(text)
+    if tokens > 8000:
         findings.append({
             "id": "prompt_length", "severity": "medium",
-            "message": f"Prompt is {words} words; long prompts raise latency and rule-dropping in realtime models.",
-            "fix": "Move rarely-used detail into tool results or a per-use-case prompt.",
+            "message": f"Prompt is about {tokens} tokens ({words} words); above ~8k, realtime models get slower and drop rules more often.",
+            "fix": "Move rarely-used detail into tool results or a per-use-case prompt; remove rules stated more than once.",
+            "evidence": f"{words} words, ~{tokens} tokens (estimate)",
         })
 
     digit_lines = [
@@ -114,6 +120,7 @@ def lint(text):
             "message": "Prompt contains formatted amounts/percentages; models copy these into speech. Lines: "
                        + ", ".join(str(n) for n, _ in digit_lines[:8]),
             "fix": "Write example amounts the way they should be spoken, or keep them only in data blocks.",
+            "evidence": "; ".join(f"line {n}: {t[:60]}" for n, t in digit_lines[:3]),
         })
 
     placeholders = sorted({a or b for a, b in PLACEHOLDER.findall(text)})

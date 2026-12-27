@@ -1,0 +1,114 @@
+name: voice-agent-evals
+description: Run the voice-agent-evals static audit on every change to a voice agent's prompt, tools or bot code, comment the verdict on the PR, and fail on critical issues.
+author: spiritcoder666
+branding:
+  icon: phone-call
+  color: orange
+inputs:
+  prompt:
+    description: Path to the agent prompt (optional if it can be found in the project code)
+    required: false
+  project:
+    description: Bot project folder to scan (Pipecat, LiveKit, Vapi/Retell JSON)
+    required: false
+    default: "."
+  tools:
+    description: Tool definitions JSON (end_call schema etc.)
+    required: false
+  post-call:
+    description: Post-call analysis JSON schema
+    required: false
+  recordings:
+    description: Folder of call recordings (dual-channel WAV gives full measurements)
+    required: false
+  transcripts:
+    description: Folder of call transcripts (.jsonl, .json or .txt)
+    required: false
+  records:
+    description: Post-call records to check against the transcripts
+    required: false
+  title:
+    description: Report title
+    required: false
+    default: voice agent
+  fail-on:
+    description: "Fail the job when the verdict is NOT READY (critical), also FIX BEFORE LAUNCH (high), or never"
+    required: false
+    default: critical
+  comment:
+    description: Post (or update) the verdict as a PR comment
+    required: false
+    default: "true"
+  out:
+    description: Output folder
+    required: false
+    default: evals
+  github-token:
+    description: Token used to comment on the PR
+    required: false
+    default: ${{ github.token }}
+outputs:
+  verdict:
+    description: NOT READY, FIX BEFORE LAUNCH or READY FOR PILOT
+    value: ${{ steps.report.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - name: Static audit
+      shell: bash
+      env:
+        S: ${{ github.action_path }}/skills/voice-agent-evals/scripts
+        IN_PROMPT: ${{ inputs.prompt }}
+        IN_PROJECT: ${{ inputs.project }}
+        IN_TOOLS: ${{ inputs.tools }}
+        IN_POSTCALL: ${{ inputs.post-call }}
+        IN_RECORDINGS: ${{ inputs.recordings }}
+        IN_TRANSCRIPTS: ${{ inputs.transcripts }}
+        IN_RECORDS: ${{ inputs.records }}
+        IN_OUT: ${{ inputs.out }}
+      run: |
+        args=(--out "$IN_OUT")
+        [ -n "$IN_PROJECT" ] && args+=(--project "$IN_PROJECT")
+        [ -n "$IN_PROMPT" ] && args+=(--prompt "$IN_PROMPT")
+        [ -n "$IN_TOOLS" ] && args+=(--tools "$IN_TOOLS")
+        [ -n "$IN_POSTCALL" ] && args+=(--post-call "$IN_POSTCALL")
+        [ -n "$IN_RECORDINGS" ] && args+=(--recordings "$IN_RECORDINGS")
+        [ -n "$IN_TRANSCRIPTS" ] && args+=(--transcripts "$IN_TRANSCRIPTS")
+        [ -n "$IN_RECORDS" ] && args+=(--records "$IN_RECORDS")
+        python3 "$S/audit.py" "${args[@]}"
+    - name: Build report
+      id: report
+      shell: bash
+      env:
+        S: ${{ github.action_path }}/skills/voice-agent-evals/scripts
+        IN_TITLE: ${{ inputs.title }}
+        IN_OUT: ${{ inputs.out }}
+        IN_FAIL: ${{ inputs.fail-on }}
+      run: |
+        set +e
+        python3 "$S/build_report.py" --evals "$IN_OUT" --title "$IN_TITLE" --fail-on "$IN_FAIL"
+        echo "failed=$?" >> "$GITHUB_OUTPUT"
+        python3 -c "import json,sys; print('verdict=' + json.load(open(sys.argv[1]))['verdict'])" "$IN_OUT/report.json" >> "$GITHUB_OUTPUT"
+        cat "$IN_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+    - name: Comment on PR
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+        IN_OUT: ${{ inputs.out }}
+      run: |
+        gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$IN_OUT/summary.md" --edit-last --create-if-none \
+          || gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$IN_OUT/summary.md" \
+          || echo "::warning::Could not comment on the PR (does the workflow have pull-requests: write?)"
+    - name: Upload report
+      uses: actions/upload-artifact@v4
+      with:
+        name: voice-agent-evals-report
+        path: ${{ inputs.out }}
+    - name: Fail on verdict
+      if: steps.report.outputs.failed != '0'
+      shell: bash
+      run: |
+        echo "::error::voice-agent-evals verdict: ${{ steps.report.outputs.verdict }} (fail-on: ${{ inputs.fail-on }})"
+        exit 1
