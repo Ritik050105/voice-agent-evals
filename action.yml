@@ -111,7 +111,7 @@ runs:
           || gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$IN_OUT/summary.md" \
           || echo "::warning::Could not comment on the PR (does the workflow have pull-requests: write?)"
     - name: Upload report
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ inputs.artifact-name }}
         path: ${{ inputs.out }}
