@@ -26,7 +26,7 @@ Contributions that make voice agents fail less on real calls are welcome.
 
 - **Tests** on Linux and Windows, Python 3.9 and 3.13, and the GitHub Action self-test when the skill changes.
 - **Title check** for the Conventional Commits format.
-- **Labels** added from the files you changed (skill, scripts, personas-and-scenarios, tests, docs, ci, harness-adapters).
+- **Labels** added from the files you changed, after the checks finish (skill, scripts, personas-and-scenarios, tests, docs, ci, harness-adapters).
 - A **welcome note** on your first pull request.
 
 Scripts must stay dependency-free and must never read secrets or place real calls.

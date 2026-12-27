@@ -24,7 +24,8 @@ Everything worth checking before production, for any voice agent, and it asks be
 - **Community files**: code of conduct, security policy (private vulnerability reporting), accessibility
   statement, citation file, issue forms (bug, wrong or missing finding, real-call failure, feature) and a
   pull request template.
-- **Pull request automation**: labels from changed files, a Conventional Commits title check, a welcome note for
+- **Pull request automation** (works with GitHub's default `pull_request_target` block: unprivileged `pull_request`
+  checks, then a `workflow_run` triage job that never runs PR code): labels from changed files, a Conventional Commits title check, a welcome note for
   first-time contributors, `/assign` and `/unassign` on issues, Dependabot for workflow actions, and test runs
   that cancel when a newer commit is pushed.
 - **Sample report** (`examples/sample-report/`) from the bundled test bot, README badges, and a social preview image (`docs/assets/social-preview.png`).

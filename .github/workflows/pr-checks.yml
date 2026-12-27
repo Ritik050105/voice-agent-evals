@@ -1,0 +1,23 @@
+# Unprivileged checks on every pull request, including forks: read-only token, no secrets.
+name: pr-checks
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+jobs:
+  title:
+    name: Conventional PR title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "Title: $TITLE"
+          if printf '%s' "$TITLE" | grep -Eq '^(feat|fix|docs|test|refactor|perf|ci|build|chore|revert)(\([a-z0-9._/-]+\))?!?: .{3,}'; then
+            echo "OK"
+          else
+            echo "::error::PR title should look like 'feat: add early-answering persona' or 'fix(importer): handle null offsets'. Allowed types: feat, fix, docs, test, refactor, perf, ci, build, chore, revert."
+            exit 1
+          fi

@@ -90,10 +90,17 @@ class TestRepo(unittest.TestCase):
         for f in (ROOT / ".github").rglob("*.yml"):
             data = yaml.safe_load(f.read_text(encoding="utf-8"))
             self.assertIsInstance(data, dict, f)
-        prt = (ROOT / ".github" / "workflows" / "pr-automation.yml").read_text(encoding="utf-8")
-        self.assertIn("pull_request_target", prt)
-        self.assertNotIn("actions/checkout", prt)          # never run fork code with write permissions
-        self.assertNotIn("${{ github.event.pull_request.title }}\"", prt)
+        wf = ROOT / ".github" / "workflows"
+        for f in wf.glob("*.yml"):
+            text = f.read_text(encoding="utf-8")
+            self.assertNotIn("pull_request_target", text, f"{f.name}: blocked by default on public repos; use pull_request + workflow_run")
+        triage = (wf / "pr-triage.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_run", triage)
+        self.assertNotIn("actions/checkout", triage)            # privileged workflow never runs PR code
+        self.assertNotIn("download-artifact", triage)           # and never trusts data uploaded by the PR run
+        checks = (wf / "pr-checks.yml").read_text(encoding="utf-8")
+        self.assertIn("contents: read", checks)
+        self.assertIn("TITLE: ${{ github.event.pull_request.title }}", checks)  # title via env, not inlined into shell
 
     def test_scripts_documented(self):
         skill = SKILL.read_text(encoding="utf-8")

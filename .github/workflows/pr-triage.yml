@@ -1,0 +1,62 @@
+# Labels pull requests and welcomes first-time contributors, after pr-checks finishes.
+# Runs from the default branch with write access, so it never checks out or runs pull request code,
+# and it finds the pull request through the GitHub API by commit SHA (no data from the pull request run).
+name: pr-triage
+on:
+  workflow_run:
+    workflows: [pr-checks]
+    types: [completed]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+jobs:
+  triage:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find the pull request
+        id: pr
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const sha = context.payload.workflow_run.head_sha;
+            const prs = await github.paginate(github.rest.pulls.list, { ...context.repo, state: 'open', per_page: 100 });
+            const pr = prs.find(p => p.head.sha === sha);
+            if (!pr) { core.notice(`No open pull request with head ${sha}`); return; }
+            core.setOutput('number', String(pr.number));
+            core.setOutput('author', pr.user.login);
+            core.setOutput('association', pr.author_association);
+      - name: Label by changed files
+        if: steps.pr.outputs.number != ''
+        uses: actions/labeler@v7
+        with:
+          pr-number: ${{ steps.pr.outputs.number }}
+          sync-labels: true
+      - name: Welcome first-time contributors
+        if: steps.pr.outputs.number != '' && contains(fromJSON('["FIRST_TIME_CONTRIBUTOR","FIRST_TIMER","NONE"]'), steps.pr.outputs.association)
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          AUTHOR: ${{ steps.pr.outputs.author }}
+        with:
+          script: |
+            const issue_number = Number(process.env.PR_NUMBER);
+            const marker = '<!-- voice-agent-evals:welcome -->';
+            const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number, per_page: 100 });
+            if (comments.some(c => (c.body || '').includes(marker))) return;
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number,
+              body: [
+                marker,
+                `Thanks for your first pull request, @${process.env.AUTHOR}! 🎉`,
+                '',
+                'A few things that make review quick:',
+                '- `python3 -m unittest discover -s tests -p "test_*.py"` passes (CI runs it on Linux and Windows, Python 3.9 and 3.13)',
+                '- the PR links its issue (`Closes #123`) and adds a line to `CHANGELOG.md`',
+                "- no real callers' names, numbers or recordings in fixtures or examples",
+                '',
+                'A maintainer will review it soon.',
+              ].join('\n'),
+            });
