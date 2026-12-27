@@ -14,7 +14,7 @@ jobs:
   report:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the action on the fixture bot
         id: eval
         uses: ./
@@ -35,7 +35,7 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the action with fail-on high (must fail)
         id: gated
         continue-on-error: true
