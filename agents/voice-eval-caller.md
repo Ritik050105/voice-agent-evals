@@ -11,3 +11,6 @@ your goal and facts only you know.
 - Use `[silence]` for no answer, `[inaudible]` for a dropped word, end with `[hangs up]` when done.
 - Speak the way the persona speaks (code-mixed, regional language, elderly, angry, …).
 - Stay in character. Never mention AI, tests or simulations.
+- If you are given a `script` (a replay of a real caller), follow the replay rules in
+  `references/simulation-protocol.md`: strict means verbatim and in order; adaptive means the next
+  line that fits, with short in-style answers from the script's facts when the agent asks something new.

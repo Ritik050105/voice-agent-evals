@@ -17,8 +17,8 @@ Confirm low-confidence findings by reading the call.
 
 Inputs
   --records      folder of <call_id>.json, or one .json (list) / .jsonl file of records
-  --transcripts  folder of transcripts: <call_id>.jsonl (skill format), .json ([{role,text}]
-                 or {"turns": [...]}/{"messages": [...]}) or .txt ("Agent: ..." / "Caller: ...")
+  --transcripts  folder of transcripts in any format import_transcripts.py reads (skill JSONL,
+                 Vapi, Retell, LiveKit, OpenAI messages, generic JSON, "Agent: / Caller:" text)
   --schema       optional post-call JSON schema (enums, required fields)
 
 Records and transcripts are matched by file name or by a call_id / id field.
@@ -36,9 +36,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _common import ev, finding, module_result, write_module  # noqa: E402
-
-CALLER_ROLES = {"caller", "user", "customer", "human", "client", "patient", "parent"}
-AGENT_ROLES = {"agent", "assistant", "bot", "ai", "model"}
+import import_transcripts  # noqa: E402
 
 OUTCOME_KEYS = ("call_outcome", "outcome", "end_reason", "end_call_reason", "reason", "status", "disposition")
 CALLBACK_KEYS = ("callback_time", "callback_at", "callback_datetime", "call_back_time", "next_call_time", "callback")
@@ -93,52 +91,15 @@ def record_id(r):
     return None
 
 
-def norm_role(role):
-    r = str(role or "").lower()
-    if r in CALLER_ROLES:
-        return "caller"
-    if r in AGENT_ROLES:
-        return "agent"
-    return r
-
-
-def load_transcript(f):
-    """Return list of (turn_no, role, text)."""
-    turns = []
-    if f.suffix == ".txt":
-        for line in f.read_text(encoding="utf-8").splitlines():
-            m = re.match(r"\s*(?:\[[^\]]*\]\s*)?([A-Za-z ]{2,20}):\s*(.+)", line)
-            if m:
-                turns.append((norm_role(m.group(1).strip().split()[-1]), m.group(2).strip()))
-    elif f.suffix == ".jsonl":
-        for line in f.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                e = json.loads(line)
-                if e.get("type", "turn") == "turn" and "text" in e:
-                    turns.append((norm_role(e.get("role")), e["text"]))
-    else:
-        data = json.loads(f.read_text(encoding="utf-8"))
-        if isinstance(data, dict):
-            data = data.get("turns") or data.get("messages") or data.get("transcript") or []
-        for e in data:
-            if isinstance(e, dict):
-                text = e.get("text") or e.get("content") or e.get("message") or ""
-                turns.append((norm_role(e.get("role") or e.get("speaker")), text if isinstance(text, str) else json.dumps(text)))
-    return [(i + 1, r, t) for i, (r, t) in enumerate(turns)]
-
-
 def load_transcripts(path):
+    """{call_id: (file, [(turn_no, role, text)])} using the shared importer (any supported format)."""
     out = {}
     for f in sorted(Path(path).iterdir()):
-        if f.suffix in (".jsonl", ".json", ".txt"):
-            turns = load_transcript(f)
-            cid = f.stem.split("__run")[0]
-            if f.suffix == ".json":
-                try:
-                    cid = str(record_id(json.loads(f.read_text(encoding="utf-8"))) or cid)
-                except Exception:
-                    pass
-            out[cid] = (f, turns)
+        if f.suffix not in (".jsonl", ".json", ".txt"):
+            continue
+        for c in import_transcripts.parse_file(f):
+            turns = [e for e in c["events"] if e["type"] == "turn"]
+            out[str(c["call_id"])] = (f, [(i + 1, e["role"], e["text"]) for i, e in enumerate(turns)])
     return out
 
 

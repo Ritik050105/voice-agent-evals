@@ -48,7 +48,15 @@ Rules for your replies:
 - Write "[silence]" if you say nothing, "[inaudible]" for a word the line drops.
 - When you are done or fed up, say your last words and end with "[hangs up]".
 - Never mention that you are an AI, a simulation or a test.
-- Stay in character even if the agent behaves strangely."""
+- Stay in character even if the agent behaves strangely.{script}"""
+
+SCRIPT_BLOCK = """
+
+This call replays a real caller. Their lines, in order:
+{lines}
+Say the next line that still fits what the agent just said, in the same words. If the agent asked something
+none of the remaining lines answers, reply briefly in the same style using only facts these lines contain,
+then continue with the script. Skip a line only if the agent already covered it."""
 
 
 def asr_corrupt(text, rate, rng):
@@ -107,7 +115,11 @@ def run_call(client, args, prompt, base_tools, scenario, run, seed):
         persona=scenario["persona"], goal=scenario["goal"],
         hidden_facts=json.dumps(scenario.get("hidden_facts", {}), ensure_ascii=False, indent=1),
         language=scenario.get("language", "whatever language the persona describes"),
+        script=SCRIPT_BLOCK.format(lines="\n".join(f"{i + 1}. {x}" for i, x in enumerate(scenario["script"])))
+        if scenario.get("script") and scenario.get("script_mode", "adaptive") == "adaptive" else "",
     )}]
+    strict = scenario.get("script_mode") == "strict" and bool(scenario.get("script"))
+    script = list(scenario.get("script") or [])
     events = [{"type": "meta", "scenario_id": sid, "run": run, "mode": "api",
                "agent_model": args.agent_model, "caller_model": args.caller_model,
                "direction": direction, "asr_noise": args.asr_noise}]
@@ -150,10 +162,13 @@ def run_call(client, args, prompt, base_tools, scenario, run, seed):
         if direction == "outbound":
             agent_msgs.append({"role": "user", "content": "[call connected]"})
         else:
-            opener = client.chat(args.caller_model, caller_msgs + [
-                {"role": "user", "content": "[The phone is ringing and the agent picks up. Say your first words.]"}],
-                temperature=args.caller_temperature)
-            said = (opener.get("content") or "hello?").strip()
+            if strict:
+                said = script.pop(0)
+            else:
+                opener = client.chat(args.caller_model, caller_msgs + [
+                    {"role": "user", "content": "[The phone is ringing and the agent picks up. Say your first words.]"}],
+                    temperature=args.caller_temperature)
+                said = (opener.get("content") or "hello?").strip()
             caller_msgs.append({"role": "assistant", "content": said})
             heard = asr_corrupt(said, args.asr_noise, rng)
             events.append(_caller_event(said, heard))
@@ -170,8 +185,11 @@ def run_call(client, args, prompt, base_tools, scenario, run, seed):
             if turns >= max_turns:
                 break
             caller_msgs.append({"role": "user", "content": text or "[silence]"})
-            reply = client.chat(args.caller_model, caller_msgs, temperature=args.caller_temperature)
-            said = (reply.get("content") or "[silence]").strip()
+            if strict:  # replay the real caller's lines verbatim; hang up when they run out
+                said = script.pop(0) if script else "[hangs up]"
+            else:
+                reply = client.chat(args.caller_model, caller_msgs, temperature=args.caller_temperature)
+                said = (reply.get("content") or "[silence]").strip()
             caller_msgs.append({"role": "assistant", "content": said})
             hung_up = "[hangs up]" in said.lower()
             clean = said.replace("[hangs up]", "").replace("[Hangs up]", "").strip() or "[silence]"

@@ -86,7 +86,7 @@ runs:
         IN_FAIL: ${{ inputs.fail-on }}
       run: |
         set +e
-        python3 "$S/build_report.py" --evals "$IN_OUT" --title "$IN_TITLE" --fail-on "$IN_FAIL"
+        python3 "$S/build_report.py" --evals "$IN_OUT" --title "$IN_TITLE" --fail-on "$IN_FAIL" --html
         echo "failed=$?" >> "$GITHUB_OUTPUT"
         python3 -c "import json,sys; print('verdict=' + json.load(open(sys.argv[1]))['verdict'])" "$IN_OUT/report.json" >> "$GITHUB_OUTPUT"
         cat "$IN_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"

@@ -128,6 +128,10 @@ def main():
         run("check_transcripts.py", args.transcripts, *langs, "--out", out / "checks.json")
         done.append("conversation (checks only)")
 
+    if args.transcripts:
+        print("[6b] Timing from call logs")
+        rec_json = out / "modules" / "recordings.measured.json"
+        run("analyze_timing.py", args.transcripts, *(["--recordings", rec_json] if args.recordings and rec_json.exists() else []), "--out", out)
     if args.records:
         if args.transcripts:
             print("[7] Post-call records vs transcripts")

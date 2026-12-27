@@ -1,7 +1,7 @@
 {
   "name": "voice-agent-evals",
   "description": "Full voice agent evaluation: intent, prompt, conversations, tools, cascaded and live pipelines, VAD, telephony, recordings, safety and latency, with one evidence-backed report. No API key needed.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": {
     "name": "spiritcoder666"
   },

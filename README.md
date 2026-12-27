@@ -93,6 +93,21 @@ jobs:
 
 It runs the deterministic audit (code, config, prompt, tools, recordings, post-call data), posts the verdict as a PR comment, uploads the full report and fails the check on critical issues. No API key. Model-judged parts (intent, simulated calls, safety) still need a full run in your coding agent.
 
+## Bring in real calls
+
+```bash
+python3 $S/import_transcripts.py exports/ --out evals/real_transcripts --records-out evals/real_records
+python3 $S/audit.py --prompt prompts/agent.md --transcripts evals/real_transcripts --records evals/real_records --out evals
+python3 $S/make_replay.py evals/real_transcripts --out evals/replay_scenarios.json   # real callers as a regression suite
+python3 $S/build_report.py --evals evals --title "v5" --html
+```
+
+- **Import** reads Vapi call objects and end-of-call reports, Retell calls (with word timings and tool calls), LiveKit session history, OpenAI-style message lists (Pipecat context dumps), generic JSON and `Agent: / Caller:` text. Platform post-call data (Retell `call_analysis`, Vapi `analysis`) becomes records for the post-call check.
+- **Timing from call logs**: reply gaps from the platform's timestamps, split into plain replies and replies that waited on a tool, so dead air after a slow tool is reported on its own. Add per-turn `{"type": "timing", "stt_ms", "llm_ttfb_ms", "tts_ttfb_ms", "tool_ms"}` lines to see which stage is slowest.
+- **Replay**: each real caller's lines become a scenario, replayed against the new prompt (adaptive or strict), checking the agent still reaches the same outcome.
+- **Outcome coverage**: the report lists end reasons the prompt defines that no simulated or real call reached.
+- **HTML report**: `--html` writes one self-contained page you can send to anyone.
+
 ## Check what your agent wrote to the CRM
 
 Give it real transcripts and the post-call records they produced:
@@ -152,6 +167,10 @@ python3 $S/build_report.py --evals evals --title "Fee reminder v4" --baseline ol
 | `scan_project.py` | extracts VAD/turn/transport/serializer/service/model/tool/prompt settings from code |
 | `check_config.py` | rules for VAD, telephony, live models, cascaded pipelines, latency |
 | `check_tools.py` | prompt ↔ tools ↔ post-call schema consistency |
+| `import_transcripts.py` | real call exports (Vapi, Retell, LiveKit, OpenAI messages, JSON, text) → transcripts + records |
+| `make_replay.py` | real calls → replay scenarios for regression runs |
+| `analyze_timing.py` | reply gaps from call timestamps (plain vs tool), per-stage timing, dead air during tools |
+| `html_report.py` | self-contained HTML report |
 | `check_postcall.py` | real post-call records vs transcripts (wrong outcomes, lost or invented callback times, schema errors) |
 | `analyze_audio.py` | call recording measurements (dual-channel or caller/agent file pairs) |
 | `lint_prompt.py`, `check_transcripts.py` | prompt and transcript checks |

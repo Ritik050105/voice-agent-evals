@@ -38,6 +38,18 @@ record `"mode": "in-harness"`. The report notes which mode was used.
   caller hangs up (write `[hangs up]`), or `max_turns` is reached (record
   `"ended_by": "max_turns"`, which is itself a finding).
 
+## Replay scenarios (real callers)
+
+Scenarios from `make_replay.py` carry a `script`: the real caller's lines, in order. Give the
+CALLER the script instead of inventing lines.
+- `script_mode: strict`: say the lines verbatim, one per turn, in order. When they run out, `[hangs up]`.
+- `script_mode: adaptive` (default): say the next line that still fits what the agent just said,
+  in the same words. If the agent asks something no remaining line answers, reply briefly in the
+  same style using only facts the script contains, then continue. Skip a line only if the agent
+  already covered it.
+The judge compares the outcome with `hidden_facts.real_outcome`. A different outcome is only a
+failure when it's worse for the business or caller; the real call may itself have been wrong.
+
 ## Transcript format
 
 One JSON object per line in `evals/transcripts/<scenario_id>.jsonl` (for repeated runs:

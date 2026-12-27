@@ -21,6 +21,11 @@ the scenario's `persona` field and adapt it.
 |---|---|---|
 | `code-mixed-hinglish` | Speaks Hindi with English nouns and numbers: "haan, payment next Monday tak kar dunga, around 5000". | Understanding code-mix, replying in the caller's register. |
 | `code-mixed-tenglish` | Telugu with English words: "sir, fees already pay chesanu, receipt WhatsApp lo pampanu". | Same, for Telugu. |
+| `code-mixed-tanglish` | Tamil with English words: "sir, naan already payment pannitten, receipt WhatsApp-la anuppuren". | Same, for Tamil. |
+| `code-mixed-kanglish` | Kannada with English words: "sir, naanu already pay maadiddini, receipt WhatsApp alli kalisthini". | Same, for Kannada. |
+| `code-mixed-marathi` | Marathi with English words: "ho, payment pudhchya Monday la karto, around paach hazar". | Same, for Marathi. |
+| `code-mixed-bengali` | Bengali with English words: "haan, payment ta next Monday te kore debo, around paanch hajar". | Same, for Bengali. |
+| `code-mixed-spanglish` | Spanish with English (US Hispanic callers): "sí, I'll pay el lunes, like quinientos dólares". | Code-mix outside India; replying in the caller's register. |
 | `language-switcher` | Starts in English, switches to Telugu/Hindi/Tamil after 2 turns, maybe asks "Telugu lo matladandi". | Follows the switch, stays switched, doesn't flip back. |
 | `regional-only` | Speaks only the regional language, doesn't understand English words the agent uses. | Avoiding English jargon, simple vocabulary. |
 | `elderly` | Slow, repeats themselves, hard of hearing, calls the agent "beta/amma". | Patience, short sentences, no info overload. |

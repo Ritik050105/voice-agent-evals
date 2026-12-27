@@ -8,6 +8,7 @@ scorecard, the top fixes with evidence, per-module details, and an honest covera
 section saying what was and wasn't evaluated.
 
 Usage: build_report.py [--evals evals] [--title "Fee reminder agent v3"] [--baseline old/report.json]
+                       [--html] [--fail-on critical|high|never]
 """
 import argparse
 import datetime as dt
@@ -122,6 +123,33 @@ def verdict(all_f):
     return "READY FOR PILOT", "No critical or high issues found in what was evaluated. Watch the medium items in a small pilot."
 
 
+REASON_KEYS = ("reason", "end_reason", "end_call_reason", "outcome")
+
+
+def outcome_coverage(evals, mods):
+    """End reasons the prompt defines vs the ones simulated/real calls actually reached."""
+    defined = (mods.get("tools") or {}).get("metrics", {}).get("end_reasons_in_prompt") or []
+    reached = Counter()
+    for d in sorted(Path(evals).glob("*transcripts*")):
+        for f in sorted(d.glob("*.jsonl")):
+            reason = None
+            for line in f.read_text(encoding="utf-8").splitlines():
+                try:
+                    e = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if e.get("type") == "tool_call" and "end" in str(e.get("name", "")).lower():
+                    a = e.get("arguments") or {}
+                    reason = next((str(a[k]) for k in REASON_KEYS if a.get(k)), reason)
+                elif e.get("type") == "meta" and e.get("end_reason") and not reason:
+                    reason = str(e["end_reason"])
+            if reason:
+                reached[reason] += 1
+    if not defined and not reached:
+        return None
+    return {"defined": defined, "reached": dict(reached), "never_reached": [r for r in defined if r not in reached]}
+
+
 FAIL_ON = {"critical": ("NOT READY",), "high": ("NOT READY", "FIX BEFORE LAUNCH"), "never": ()}
 
 
@@ -218,6 +246,14 @@ def build(evals, title, baseline):
             L.append(f"- {ICON[f['severity']]} {esc(f['title'])}{' — ' + e if e else ''}{' — fix: ' + esc(f['fix']) if f.get('fix') else ''}")
         if r["dismissed"]:
             L.append(f"- Reviewed and dismissed as false positives: {', '.join(d['id'] for d in r['dismissed'])}")
+    cov = outcome_coverage(evals, mods)
+    if cov and cov["reached"]:
+        L += ["", "## Outcome coverage", "",
+              "End reasons reached by the calls in this run (simulated and imported):", ""]
+        L += [f"- `{r}`: {n} call(s)" for r, n in sorted(cov["reached"].items(), key=lambda x: -x[1])]
+        if cov["never_reached"]:
+            L += ["", f"**Never reached:** {', '.join(f'`{r}`' for r in cov['never_reached'])}. "
+                      "These branches of the prompt were not exercised; add a scenario for each before trusting them."]
     missing = [TITLES[m] for m in MODULES if m not in mods or mods[m]["status"] in ("skipped",)]
     na = [TITLES[m] for m in MODULES if m in mods and mods[m]["status"] == "not_applicable"]
     L += ["", "## Coverage and limits", ""]
@@ -237,7 +273,7 @@ def build(evals, title, baseline):
     report = {"title": title, "verdict": v, "summary_md": summary_md(title, v, why, counts, top, missing), "why": why, "counts": dict(counts),
               "modules": {m: {"status": r["status"], "score": r.get("final_score"), "origins": sorted(r["origins"]),
                               "summaries": r["summaries"], "metrics": r["metrics"]} for m, r in mods.items()},
-              "findings": all_f}
+              "outcome_coverage": cov, "findings": all_f}
     return "\n".join(L) + "\n", report
 
 
@@ -246,6 +282,7 @@ def main():
     ap.add_argument("--evals", default="evals")
     ap.add_argument("--title", default="voice agent")
     ap.add_argument("--baseline", help="report.json from a previous run")
+    ap.add_argument("--html", action="store_true", help="also write a self-contained REPORT.html")
     ap.add_argument("--fail-on", choices=["critical", "high", "never"], default="never",
                     help="exit 1 if the verdict is NOT READY (critical) or also FIX BEFORE LAUNCH (high); for CI")
     args = ap.parse_args()
@@ -257,6 +294,10 @@ def main():
     (evals / "report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2, default=list), encoding="utf-8")
     print(f"Verdict: {rep['verdict']} — {rep['why']}")
     (evals / "summary.md").write_text(rep["summary_md"], encoding="utf-8")
+    if args.html:
+        import html_report
+        (evals / "REPORT.html").write_text(html_report.render(rep, dt.datetime.now().strftime("%Y-%m-%d %H:%M")), encoding="utf-8")
+        print(f"Wrote {evals / 'REPORT.html'}")
     print(f"Wrote {evals / 'REPORT.md'}, {evals / 'report.json'} and {evals / 'summary.md'}")
     if rep["verdict"] in FAIL_ON[args.fail_on]:
         print(f"Failing: verdict {rep['verdict']} with --fail-on {args.fail_on}", file=sys.stderr)

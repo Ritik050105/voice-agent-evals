@@ -5,7 +5,7 @@ license: MIT
 compatibility: Any agent that reads SKILL.md (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot and others). Scripts need Python 3.9+ and no packages. Optional API mode for large simulation runs uses any OpenAI-compatible endpoint.
 metadata:
   author: spiritcoder666
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Voice Agent Evals
@@ -50,6 +50,20 @@ Look in the repo first, then ask once for what's missing and useful:
 
 Never ask for or read API keys or `.env` files. Never place a real phone call.
 Missing inputs just mean those modules are reported as "not evaluated".
+
+### 0b. Real calls (when the user has them)
+
+Exports from Vapi, Retell, LiveKit, Pipecat (OpenAI-style messages) or plain text:
+
+```bash
+python3 <skill>/scripts/import_transcripts.py exports/ --out evals/real_transcripts --records-out evals/real_records
+```
+
+Then pass `--transcripts evals/real_transcripts --records evals/real_records` to `audit.py`
+(timing from call logs, post-call data check, outcome coverage), and turn them into a
+regression suite with `make_replay.py evals/real_transcripts --out evals/replay_scenarios.json`.
+Run replay scenarios like any others (the caller follows the real script; see
+`references/simulation-protocol.md`).
 
 ### 1. Intent — always first
 
@@ -131,13 +145,17 @@ apply fixes and re-run just the affected modules, then rebuild with
 | `scan_project.py` | extracts frameworks, VAD/turn/transport/serializer settings, services, models, tools, handlers, prompts from code (AST; skips secrets) |
 | `check_config.py` | rules for vad, telephony, live, pipeline, latency |
 | `check_tools.py` | prompt ↔ tool schema ↔ post-call schema consistency |
+| `import_transcripts.py` | real call exports (Vapi, Retell, LiveKit, OpenAI-style messages, generic JSON, text) → evals transcripts with timing, tool calls, end reason; platform post-call data → records |
+| `make_replay.py` | real calls → replay scenarios (scripted real caller, same-outcome check) for regression runs |
+| `analyze_timing.py` | reply gaps from call timestamps, plain vs waiting-on-a-tool, per-stage timing lines, dead air during tool calls |
+| `html_report.py` | self-contained `REPORT.html` from `report.json` (also `build_report.py --html`) |
 | `check_postcall.py` | real post-call records vs their transcripts: family logged as wrong number, callback times nobody said or that were lost, enum/required-field errors, numbers never spoken |
 | `lint_prompt.py` | keyword lint for phone-agent prompt rules |
 | `analyze_audio.py` | latency, barge-in, talk-over, cut-ins, dead air, levels from WAV (PCM/μ-law/A-law) |
 | `check_transcripts.py` | per-turn checks on simulated or real transcripts |
 | `simulate.py`, `judge.py` | optional API mode for large/repeated simulation runs (any OpenAI-compatible key) |
 | `report.py` | conversation-only report (older flow) |
-| `build_report.py` | final merged report, verdict, `summary.md`; `--fail-on` for CI |
+| `build_report.py` | final merged report, verdict, outcome coverage, `summary.md`; `--html`, `--fail-on` for CI |
 
 ## CI
 
