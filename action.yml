@@ -43,6 +43,10 @@ inputs:
     description: Output folder
     required: false
     default: evals
+  artifact-name:
+    description: Name of the uploaded report artifact (set a unique name when the action runs more than once per workflow run)
+    required: false
+    default: voice-agent-evals-report
   github-token:
     description: Token used to comment on the PR
     required: false
@@ -104,7 +108,7 @@ runs:
     - name: Upload report
       uses: actions/upload-artifact@v4
       with:
-        name: voice-agent-evals-report
+        name: ${{ inputs.artifact-name }}
         path: ${{ inputs.out }}
     - name: Fail on verdict
       if: steps.report.outputs.failed != '0'

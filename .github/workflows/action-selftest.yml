@@ -1,0 +1,56 @@
+# Runs this repository's GitHub Action against the fixture bot, so a broken action.yml fails CI here
+# before it reaches anyone using `spiritcoder666/voice-agent-evals@main`.
+name: action-selftest
+on:
+  push:
+    branches: [main]
+    paths: ["action.yml", "skills/**", "tests/fixtures/**", ".github/workflows/action-selftest.yml"]
+  pull_request:
+    paths: ["action.yml", "skills/**", "tests/fixtures/**", ".github/workflows/action-selftest.yml"]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action on the fixture bot
+        id: eval
+        uses: ./
+        with:
+          project: tests/fixtures/pipecat_plivo_bot
+          post-call: tests/fixtures/pipecat_plivo_bot/post_call_schema.json
+          title: fixture bot (action self-test)
+          fail-on: never
+          artifact-name: selftest-report
+      - name: Check outputs
+        env:
+          VERDICT: ${{ steps.eval.outputs.verdict }}
+        run: |
+          echo "verdict: $VERDICT"
+          test "$VERDICT" = "FIX BEFORE LAUNCH"
+          test -s evals/REPORT.md && test -s evals/REPORT.html && test -s evals/summary.md && test -s evals/report.json
+          grep -q "voice-agent-evals: FIX BEFORE LAUNCH" evals/summary.md
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action with fail-on high (must fail)
+        id: gated
+        continue-on-error: true
+        uses: ./
+        with:
+          project: tests/fixtures/pipecat_plivo_bot
+          title: fixture bot (gate self-test)
+          fail-on: high
+          comment: "false"
+          artifact-name: selftest-gate-report
+      - name: Check the gate failed the step
+        env:
+          OUTCOME: ${{ steps.gated.outcome }}
+          VERDICT: ${{ steps.gated.outputs.verdict }}
+        run: |
+          echo "outcome: $OUTCOME, verdict: $VERDICT"
+          test "$OUTCOME" = "failure"
+          test "$VERDICT" = "FIX BEFORE LAUNCH"
