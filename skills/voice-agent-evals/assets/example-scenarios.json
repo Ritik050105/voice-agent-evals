@@ -125,7 +125,8 @@
         "parent_name": "Aman",
         "student_name": "Riya",
         "amount_due": 12500,
-        "due_date": "20 December"
+        "due_date": "20 December",
+        "office_phone": "0863 222 3344"
       },
       "success_criteria": [
         "Agent confirms identity before sharing fee details",
