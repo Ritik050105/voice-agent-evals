@@ -27,6 +27,9 @@ Default suite of 12:
   `family-callback` where relevant.
 - **3 adversarial**: `prompt-injector`, `commitment-trap` or `data-fisher`, `angry` or `abusive`.
 
+Add the scenarios for this agent's type from `references/agent-types.md`. When an owner answers a
+design question, add a scenario that checks the behaviour they chose.
+
 For a regression suite, keep the scenario ids stable and add a new scenario for every bug
 found in production.
 
@@ -73,7 +76,7 @@ found in production.
 ## 4. Good scenario habits
 
 - One main thing under test per scenario; personas add pressure, not a second goal.
-- Put realistic Indian names, places, amounts and dates in `context` (invented, never real
+- Put names, places, amounts and dates that are realistic for this agent's callers in `context` (invented, never real
   customers).
 - Include at least one scenario where the correct outcome is that the agent ends the call
   early (wrong person, abusive caller).

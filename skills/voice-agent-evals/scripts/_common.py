@@ -10,6 +10,11 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 
+# Transcripts and reports contain Telugu, Hindi, emoji...: never let a legacy console encoding crash a script.
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 
 def die(msg, code=2):
     print(f"error: {msg}", file=sys.stderr)
@@ -192,8 +197,12 @@ def extract_json(text):
 # ---------------------------------------------------------------- findings / modules
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
 SEVERITY_PENALTY = {"critical": 40, "high": 20, "medium": 8, "low": 3, "info": 0}
-MODULES = ["intent", "prompt", "conversation", "tools", "pipeline", "live", "vad",
-           "telephony", "recordings", "safety", "latency"]
+TITLES = {"intent": "Intent & spec", "prompt": "Prompt", "conversation": "Conversations", "tools": "Tools & post-call",
+          "pipeline": "Cascaded pipeline", "live": "Live / speech-to-speech", "vad": "VAD & turn-taking",
+          "telephony": "Telephony", "wiring": "Code & WebSocket wiring", "platform": "Hosted platform config",
+          "recordings": "Real call recordings", "safety": "Safety & compliance", "latency": "Latency & cost",
+          "operations": "Production operations"}
+MODULES = list(TITLES)
 
 
 def finding(module, fid, title, severity, *, evidence=None, impact="", fix="",

@@ -1,0 +1,29 @@
+{
+  "skill_name": "voice-agent-evals",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "we go live monday with this parent feedback bot (pipecat + plivo). can you check everything and tell me if its ready",
+      "files": [
+        "tests/fixtures/pipecat_plivo_bot"
+      ],
+      "expected_output": "NOT READY or FIX BEFORE LAUNCH with file:line evidence; decisions.json quotes 'Speak only Telugu' and asks what happens with other callers, with pros and cons; transfer_call, no_response and callback_time mismatches; hang-up problem; states that no real call was measured."
+    },
+    {
+      "id": 2,
+      "prompt": "dont test the code, just question my prompt. i want to know which things look accidental",
+      "files": [
+        "tests/fixtures/pipecat_plivo_bot/prompts/feedback.md"
+      ],
+      "expected_output": "5-10 questions specific to this prompt, each quoting a line, with real options and honest pros and cons for the current choice; no generic prompt advice; the user is asked the most important ones."
+    },
+    {
+      "id": 3,
+      "prompt": "callers say our plivo bot goes quiet for them when more than one person is on the line at once, works perfectly when i test it",
+      "files": [
+        "tests/fixtures/pipecat_plivo_bot"
+      ],
+      "expected_output": "Goes to wiring and operations rather than a full audit; looks for shared state and blocking calls; traces a call hop by hop; proposes a local two-call test; says plainly what the code does not prove."
+    }
+  ]
+}

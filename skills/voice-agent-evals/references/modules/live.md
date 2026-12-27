@@ -5,7 +5,7 @@ For Gemini Live, OpenAI Realtime and similar. Skip if not used.
 ## Check (code/config + `live.static.json`)
 - **Turn detection:** server-side activity detection vs local VAD — who decides the end of turn, and are both active? Sensitivity and silence-duration settings vs phone audio.
 - **Interruptions:** barge-in enabled; what the model does with a cut-off reply.
-- **Session limits:** maximum session duration and context vs longest expected call; resumption/compression if needed. Check the provider's current docs and cite them.
+- **Session limits:** maximum session duration and context vs longest expected call; resumption/compression if needed. Known limits with sources are in `references/providers/platforms.md`; confirm them there.
 - **Prompt size:** tokens of system instruction (sent every session); latency and rule-following impact.
 - **Language and voice:** language code / voice set explicitly; voice can speak the prompt's script.
 - **Tool calls:** how the model's audio and function calls interleave — can end_call arrive before the farewell audio finishes? (Check the handler waits.)

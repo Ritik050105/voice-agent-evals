@@ -17,10 +17,14 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _common  # noqa: E402,F401  (UTF-8 console output)
+
 SKIP_DIRS = {".git", "node_modules", "venv", ".venv", "env", "__pycache__", "dist", "build",
              ".mypy_cache", ".pytest_cache", "site-packages", ".tox", ".idea", ".vscode", "evals"}
 SECRET_FILE = re.compile(r"(^\.env($|\.(?!example|sample|template))|\.pem$|\.key$|\.p12$|credential|secret|service[-_]account.*\.json$)", re.I)
 MAX_BYTES = 1_000_000
+LOCK_FILES = ("uv.lock", "poetry.lock", "pdm.lock", "Pipfile.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml")
 
 INTERESTING_CALL = re.compile(
     r"(VAD|Vad|Turn|Serializer|Transport|Params|Service|Idle|Frame$|Schema|Context|Gemini|Realtime|"
@@ -36,7 +40,8 @@ TELEPHONY = {"plivo": r"plivo", "twilio": r"twilio", "exotel": r"exotel", "telny
              "livekit-sip": r"livekit.*sip|sip.*livekit", "knowlarity": r"knowlarity",
              "ozonetel": r"ozonetel"}
 FRAMEWORKS = {"pipecat": r"\bpipecat\b", "livekit-agents": r"livekit[._-]agents|from livekit import agents",
-              "vapi": r"\bvapi\b", "retell": r"\bretell\b", "bolna": r"\bbolna\b", "vocode": r"\bvocode\b"}
+              "vapi": r"\bvapi\b", "retell": r"\bretell\b", "elevenlabs-agents": r"conversation_config|elevenlabs.*convai|convai.*elevenlabs",
+              "openai-agents": r"openai[-_]agents|@openai/agents", "bolna": r"\bbolna\b", "vocode": r"\bvocode\b"}
 PROMPT_HINT = re.compile(r"(you are|your (goal|objective|role)|persona|conversational rules|"
                          r"end_call|edge cases|\{agent_name\}|\{\{agent_name\}\})", re.I)
 
@@ -121,6 +126,32 @@ def scan_python(path, rel, src, out):
                                     "body": (ast.get_source_segment(src, fnode) or "")[:4000]})
 
 
+def nested_tools(o, depth=0):
+    """Every item of a `tools` / `general_tools` list, wherever the platform export nests it."""
+    found = []
+    if depth > 8:
+        return found
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in ("tools", "general_tools") and isinstance(v, list):
+                found += [t for t in v if isinstance(t, dict)]
+            else:
+                found += nested_tools(v, depth + 1)
+    elif isinstance(o, list):
+        for x in o:
+            found += nested_tools(x, depth + 1)
+    return found
+
+
+def pipecat_version(deps):
+    """Pinned or minimum Pipecat version as [major, minor], or None when absent or open-ended."""
+    for d in deps:
+        m = re.match(r"pipecat-ai(?:\[[^\]]*\])?\s*(==|~=|>=)\s*(\d+)(?:\.(\d+))?", d["spec"])
+        if m:
+            return [int(m.group(2)), int(m.group(3) or 0)]
+    return None
+
+
 def scan_text(path, rel, text, out):
     low = text.lower()
     if path.suffix in (".md", ".txt", ".prompt", ".j2", ".jinja") and len(text) > 400 and PROMPT_HINT.search(text):
@@ -131,7 +162,7 @@ def scan_text(path, rel, text, out):
         except Exception:
             data = None
         if isinstance(data, dict):
-            tools = data.get("tools") if isinstance(data.get("tools"), list) else None
+            tools = nested_tools(data)
             if tools:
                 for t in tools:
                     fn = t.get("function", t) if isinstance(t, dict) else {}
@@ -151,7 +182,7 @@ def scan_text(path, rel, text, out):
             if m:
                 out["env_keys"].append(m.group(1))
     if path.name in ("requirements.txt", "pyproject.toml", "package.json", "Pipfile", "uv.lock") or path.name.startswith("requirements"):
-        for m in re.finditer(r"(pipecat-ai(?:\[[^\]]*\])?\s*[=<>~!]*\s*[\w.]*|livekit-agents[^\s\"',]*|livekit-plugins-[\w-]+|@vapi-ai/[\w-]+|retell[\w-]*|plivo[^\s\"',]*|twilio[^\s\"',]*)", text):
+        for m in re.finditer(r"((?<!@)pipecat-ai(?!/)(?:\[[^\]]*\])?\s*[=<>~!]*\s*[\w.]*|livekit-agents[^\s\"',]*|livekit-plugins-[\w-]+|@vapi-ai/[\w-]+|retell[\w-]*|plivo[^\s\"',]*|twilio[^\s\"',]*)", text):
             out["deps"].append({"file": rel, "spec": m.group(1).strip()})
     for k, rx in FRAMEWORKS.items():
         if re.search(rx, low):
@@ -184,7 +215,7 @@ def scan(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".venv")]
         for fn in filenames:
             path = Path(dirpath) / fn
-            rel = str(path.relative_to(root))
+            rel = path.relative_to(root).as_posix()
             if SECRET_FILE.search(fn):
                 out["skipped_secret_files"].append(rel)
                 continue
@@ -211,6 +242,10 @@ def scan(root):
             seen.add(t["name"])
             tools.append(t)
     out["tools"] = tools
+    out["pipecat_version"] = pipecat_version(out["deps"])
+    out["pipecat_major"] = out["pipecat_version"][0] if out["pipecat_version"] else None
+    out["lock_files"] = sorted(p.relative_to(root).as_posix() for n in LOCK_FILES for p in root.rglob(n)
+                               if not SKIP_DIRS & set(p.relative_to(root).parts))
     out["prompts"].sort(key=lambda p: -p["chars"])
     return out
 

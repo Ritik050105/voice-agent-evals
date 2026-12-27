@@ -161,7 +161,7 @@ def main():
                                  evidence=[ev(args.post_call, quote="enums: " + ", ".join(sorted(vals))[:200])],
                                  impact="Calls ending this way are misclassified or fail post-call validation.",
                                  fix=f"Add `{r}` to the post-call outcome enum."))
-    res = module_result("tools", F, metrics=metrics, inputs=[x for x in (args.prompt, args.tools, args.scan, args.post_call) if x],
+    res = module_result("tools", F, metrics=metrics, status="evaluated" if tools else "skipped", inputs=[x for x in (args.prompt, args.tools, args.scan, args.post_call) if x],
                         summary=f"{len(tools)} tool(s); {len(reasons)} end reason(s) in prompt")
     path = write_module(args.out, res)
     print(f"tools: {len(F)} finding(s). Wrote {path}")

@@ -19,6 +19,9 @@ from _common import ev, estimate_tokens, finding, module_result, write_module  #
 
 TEL_SERIALIZERS = re.compile(r"(Plivo|Twilio|Exotel|Telnyx|Vonage|Vobiz|Bandwidth)FrameSerializer")
 
+# From this release Pipecat runs a Silero VAD itself when none is passed (source: its CHANGELOG.md).
+PIPECAT_DEFAULT_VAD = (1, 19)
+
 
 def num(v):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
@@ -47,6 +50,9 @@ def detect(scan):
     cascaded = bool(re.search(r"STTService|TTSService", names)) or bool(re.search(r"\bstt\b|\btts\b", names, re.I))
     tel = [t["name"] for t in scan.get("telephony", [])]
     return {"live": live, "cascaded": cascaded and not (live and not re.search(r"STTService", names)),
+            "pipecat1": (scan.get("pipecat_major") or 0) >= 1,
+            "pipecat_default_vad": tuple(scan.get("pipecat_version") or (0, 0)) >= PIPECAT_DEFAULT_VAD,
+            "pipecat": any(f["name"] == "pipecat" for f in scan.get("frameworks", [])),
             "telephony": tel, "serializers": [c for c in calls(scan, TEL_SERIALIZERS.pattern)]}
 
 
@@ -55,17 +61,30 @@ def check_vad(scan, det):
     vads = calls(scan, r"VADAnalyzer|VadAnalyzer|^SileroVAD|silero")
     params = calls(scan, r"^VADParams$")
     turn = calls(scan, r"SmartTurn|TurnAnalyzer|TurnDetector|EOUModel|MultilingualModel|TurnStrateg")
-    has_turn = bool(turn) or "turn_detection" in scan["signals"]
+    sessions = calls(scan, r"^AgentSession$")
+    if not scan["calls"]:
+        return module_result("vad", [], status="skipped", summary="No voice pipeline code the scanner can read (Python only). Review turn-taking by hand if there is code in another language.")
+    # Pipecat 1.x ends turns with a smart-turn model unless a speech-timeout strategy replaces it.
+    has_turn = bool(turn) or "turn_detection" in scan["signals"] or (det["pipecat1"] and not calls(scan, r"SpeechTimeout"))
     metrics = {"vad_analyzers": [c["name"] for c in vads], "turn_models": [c["name"] for c in turn],
                "vad_params": [dict(c["args"], _at=loc(c)) for c in params]}
-    if not vads and not params:
+    if sessions and not vads and not params:   # LiveKit Agents: VAD and turn detection are session options with defaults
+        F.append(finding("vad", "livekit-defaults", "LiveKit AgentSession: confirm turn detection and endpointing are deliberate", "info", confidence="low",
+                         evidence=[ev(loc(sessions[0]), quote=f"AgentSession({', '.join(sessions[0]['args'])})")],
+                         impact="Defaults decide how long the agent waits and what counts as an interruption, and they change between versions.",
+                         fix="Set turn handling explicitly; see references/providers/platforms.md."))
+    elif not vads and not params:
         if det["live"]:
             F.append(finding("vad", "server-vad-only", "No local VAD found; turn-taking relies on the live model's server VAD",
                              "info", confidence="medium",
                              impact="Server VAD settings decide when the agent interrupts and responds; they are tuned for clean wideband audio, not 8 kHz phone lines.",
                              fix="Check the live model's activity-detection settings (sensitivity, silence duration) or add a local VAD such as Silero."))
+        elif det["pipecat_default_vad"] or calls(scan, r"Flux"):   # an STT that ends turns itself needs no VAD
+            F.append(finding("vad", "pipecat-default-vad", "No VAD configured: turn-taking runs on framework or STT defaults", "info", confidence="medium",
+                             impact="A sound start, but nobody has chosen these values for these callers, and an upgrade can change them.",
+                             fix="Test with your real callers, then set vad_analyzer and user_turn_strategies explicitly."))
         else:
-            F.append(finding("vad", "no-vad", "No VAD analyzer found in the code", "high", confidence="medium",
+            F.append(finding("vad", "no-vad", "No VAD analyzer found in the code", "high" if det["pipecat"] else "medium", confidence="medium" if det["pipecat"] else "low",
                              impact="Without VAD the pipeline can't tell when the caller starts or stops speaking, so barge-in and turn ends break.",
                              fix="Configure a VAD (e.g. SileroVADAnalyzer) on the transport or user aggregator."))
     for c in vads:
@@ -126,7 +145,7 @@ def check_telephony(scan, det):
                                  evidence=[ev(loc(c), quote=f"{c['name']}(params={txt[:120]})")],
                                  impact="After end_call the phone line stays open; the caller hears silence and you pay for the minutes.",
                                  fix="Turn auto_hang_up on, or hang up through the provider's API after the farewell plays."))
-    pp = calls(scan, r"^(PipelineParams|FastAPIWebsocketParams|TransportParams|WebsocketServerParams|DailyParams)$")
+    pp = calls(scan, r"^(AgentSession|PipelineParams|FastAPIWebsocketParams|TransportParams|WebsocketServerParams|DailyParams)$")
     for c in pp:
         rin, rout = num(c["args"].get("audio_in_sample_rate")), num(c["args"].get("audio_out_sample_rate"))
         if sers and rin and rin not in (8000, 16000):
@@ -134,7 +153,7 @@ def check_telephony(scan, det):
                              evidence=[ev(loc(c), quote=arg_quote(c, ["audio_in_sample_rate", "audio_out_sample_rate"]))],
                              impact="Extra resampling adds CPU and latency and can upset VAD models that expect 8 or 16 kHz.",
                              fix="Use 8000 (or 16000 if the STT/live model needs it)."))
-        if c["args"].get("allow_interruptions") is False:
+        if c["args"].get("allow_interruptions") is False and not det["pipecat1"]:
             F.append(finding("telephony", "no-interruptions", "allow_interruptions=False", "high",
                              evidence=[ev(loc(c), quote="allow_interruptions=False")],
                              impact="Callers can't cut in; the agent talks over 'hello? hello?' and over corrections.",
@@ -159,7 +178,7 @@ def check_telephony(scan, det):
     if "idle_handling" not in scan["signals"]:
         F.append(finding("telephony", "no-idle", "No user-idle / silence timeout found", "medium", confidence="medium",
                          impact="Prompt rules like 'if silent twice, end the call' only work if the pipeline gives the model a turn after silence. Without it a dead line stays open until the provider's timeout.",
-                         fix="Add a user-idle handler (e.g. UserIdleProcessor or the framework's idle timeout) that prompts once, then ends the call."))
+                         fix="Add the framework's idle timeout (Pipecat 1.x: user_idle_timeout on LLMUserAggregatorParams; older Pipecat: UserIdleProcessor; LiveKit: user_away_timeout) that prompts once, then ends the call."))
     if "voicemail_detection" not in scan["signals"]:
         F.append(finding("telephony", "no-amd", "No answering-machine detection found", "low", confidence="medium",
                          impact="Voicemail is detected only if the model recognises a greeting; it may talk to a machine for the whole call.",
@@ -214,10 +233,10 @@ def check_pipeline(scan, det):
     for c in stt:
         a = json.dumps(c["args"])
         if not re.search(r"language|lang", a, re.I):
-            F.append(finding("pipeline", "stt-language", f"{c['name']} has no language set", "medium", confidence="medium",
+            F.append(finding("pipeline", "stt-language", f"{c['name']} has no language set", "medium", confidence="low",
                              evidence=[ev(loc(c), quote=c["name"])],
-                             impact="Auto-detect on short phone utterances often picks the wrong language for Telugu/Hindi/code-mixed speech.",
-                             fix="Set the expected language(s) explicitly; use a model that supports code-mixing for Indian languages."))
+                             impact="The service uses its default language or guesses. Callers who speak another language, or mix two, are transcribed wrongly.",
+                             fix="Set the language your callers use; for mixed speech choose a model that supports it. Dismiss if every caller speaks the service's default language."))
     for c in tts:
         sr = num(c["args"].get("sample_rate"))
         if sr and det["telephony"] and sr > 16000:
@@ -234,6 +253,8 @@ def check_pipeline(scan, det):
 
 def check_latency(scan, det, prompt_text):
     F, m = [], {}
+    if not (det["live"] or det["cascaded"]):
+        return module_result("latency", [], status="skipped", summary="No voice pipeline found in the code, so there is no latency budget to check.")
     if prompt_text:
         m["prompt_tokens_est"] = estimate_tokens(prompt_text)
     stages = []
@@ -251,7 +272,7 @@ def check_latency(scan, det, prompt_text):
         F.append(finding("latency", "vad-floor", f"Response latency can never be below {m['vad_stop_secs']} s (VAD stop_secs)", "medium",
                          evidence=[ev(loc(params[0]), quote=f"stop_secs={m['vad_stop_secs']}")],
                          impact="Callers on phone lines notice gaps above about 1–1.5 s.", fix="Lower stop_secs or add a turn model."))
-    return module_result("latency", F, metrics=m, summary="Static latency budget. Measure real latency with analyze_audio.py on recordings.")
+    return module_result("latency", F, status="partial", metrics=m, summary="Static latency budget only: nothing was timed. Measure real latency with analyze_audio.py on recordings.")
 
 
 def main():
@@ -267,6 +288,9 @@ def main():
     results = [check_vad(scan, det), check_telephony(scan, det), check_live(scan, det, prompt_text),
                check_pipeline(scan, det), check_latency(scan, det, prompt_text)]
     for r in results:
+        for f_ in r["findings"]:
+            if not f_["evidence"]:   # findings about something absent: say what was searched
+                f_["evidence"] = [ev("project", quote=f"searched {scan['files_scanned']} file(s); nothing matching was found")]
         r["inputs"] = [args.scan] + ([args.prompt] if args.prompt else [])
         write_module(args.out, r)
         sev = {}

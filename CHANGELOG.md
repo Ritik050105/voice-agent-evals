@@ -3,6 +3,37 @@
 All notable changes to voice-agent-evals. Versions follow [semantic versioning](https://semver.org);
 the format follows [Keep a Changelog](https://keepachangelog.com).
 
+## [1.3.0] - Unreleased
+
+Everything worth checking before production, for any voice agent, and it asks before it judges.
+
+### Added
+- **Design review** (`references/design-review.md`, `evals/decisions.json`): quotes this agent's own
+  choices and asks "is this intentional?", with options, pros and cons. Confirmed choices leave the
+  verdict (critical findings never do); open high-stakes questions hold it at INCOMPLETE.
+- **`wiring` module** (`check_wiring.py`): unauthenticated or unencrypted media sockets, barge-in that
+  never clears the provider's buffer, call state shared between callers, blocking calls in async code,
+  missing disconnect cleanup, Twilio stream query strings, hard-coded secrets (never printed), and
+  turn-taking settings that Pipecat 1.x silently ignores. Python and JavaScript/TypeScript.
+- **`platform` module** (`check_platform.py`): Vapi, Retell and ElevenLabs exports, with prompt extraction.
+- **`operations` module** and a 25-line go/no-go list (`references/production-checklist.md`).
+- **`score_stt.py`**: WER, CER and name/number accuracy by accent or noise group.
+- **References**: dated, sourced provider and platform facts, calling rules by country, and what changes by agent type.
+- `/voice-eval questions`, a symptom table, `--platform-config`, `--fail-on incomplete`; CI also runs on Windows.
+
+### Changed
+- **New verdict INCOMPLETE.** With no critical or high findings, a report is READY FOR PILOT only if intent,
+  prompt, conversation and safety were judged. A clean scripts-only CI run is now INCOMPLETE; it still passes
+  `--fail-on critical` and `high`.
+- The prompt playbook works line by line from the agent's purpose. Keyword-lint misses are medium at most.
+- Script-only scores are marked as such; modules with nothing to check are "skipped", not 100.
+
+### Fixed
+- A reviewer's re-graded severity was overwritten by the script's original finding.
+- An empty evaluation produced READY FOR PILOT; it is now an error.
+- False "no VAD" findings for LiveKit projects and prompt-only runs, and false short-pause findings on Pipecat 1.x.
+- Scripts and tests on Windows with non-English text.
+
 ## [1.2.0] - 2026-12-27
 
 Real calls in the loop, and the skill now connects to more harnesses.
@@ -71,6 +102,7 @@ Real calls in the loop, and the skill now connects to more harnesses.
 - Initial release: simulated-call testing of a voice agent prompt with code-mixed and Indian-language
   personas, an independent judge and a per-scenario report.
 
+[1.3.0]: https://github.com/spiritcoder666/voice-agent-evals/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/spiritcoder666/voice-agent-evals/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/spiritcoder666/voice-agent-evals/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/spiritcoder666/voice-agent-evals/compare/v0.1.0...v1.0.0

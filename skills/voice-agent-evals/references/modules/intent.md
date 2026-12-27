@@ -18,6 +18,15 @@ read them all and note how they combine.
 7. **Runtime variables** — every placeholder, what fills it, and what happens if it's empty or wrong (e.g. no current date → can't resolve "next Monday").
 8. **Assumptions you had to make** — list them; ask the user only about ones that change the verdict.
 
+9. **Agent type**: the matching rows of `references/agent-types.md`, and what they add to the evaluation.
+
+## Question the design
+Read `references/design-review.md` and write `evals/decisions.json`. This is where you find out
+whether the agent does what the business *meant*, not only what the prompt says. Play the owner's
+own purpose back to them and test it: "You said this call exists to rebook missed visits, but it
+asks four feedback questions first. If the caller has 30 seconds, which do you want?" Ask the top
+3-5; keep going with the rest open if nobody answers.
+
 ## Findings (`evals/modules/intent.json`)
 Spec-level problems, found by reading the flow end to end:
 - Contradictions between sections (one rule forbids what another example does). Quote both.

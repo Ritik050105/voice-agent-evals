@@ -17,7 +17,7 @@ if it's wrong: everything after is judged against it.
 
 `evals/REPORT.md` (add `--html` for a page you can send to anyone):
 
-- **Verdict**: NOT READY (critical), FIX BEFORE LAUNCH (high), READY FOR PILOT.
+- **Verdict**: NOT READY (critical), FIX BEFORE LAUNCH (high), INCOMPLETE (nothing serious found, but not enough was judged), READY FOR PILOT.
 - **Fix these first**: ranked findings, each with the evidence line, why it matters and the smallest fix.
 - **Coverage**: what wasn't evaluated, and end reasons no call ever reached. Treat those as untested, not as passing.
 

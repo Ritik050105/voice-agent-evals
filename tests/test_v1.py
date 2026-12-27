@@ -21,14 +21,14 @@ import audio_fixtures  # noqa: E402
 
 
 def run(*args, check=True):
-    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, encoding="utf-8")
     if check and p.returncode:
         raise AssertionError(f"{args[0]} failed:\n{p.stdout}\n{p.stderr}")
     return p
 
 
 def ids(path):
-    return {f["id"] for f in json.loads(Path(path).read_text())["findings"]}
+    return {f["id"] for f in json.loads(Path(path).read_text(encoding="utf-8"))["findings"]}
 
 
 class TestAudit(unittest.TestCase):
@@ -43,12 +43,12 @@ class TestAudit(unittest.TestCase):
         cls.fx = cls.tmp / "bot"
         shutil.copytree(FX, cls.fx)
         # fake secrets the scanner must skip without reading (not committed: .env is gitignored)
-        (cls.fx / ".env").write_text("PLIVO_AUTH_TOKEN=supersecret-do-not-read\nGOOGLE_API_KEY=AIza-fake-secret\n")
+        (cls.fx / ".env").write_text("PLIVO_AUTH_TOKEN=supersecret-do-not-read\nGOOGLE_API_KEY=AIza-fake-secret\n", encoding="utf-8")
         run(S / "audit.py", "--project", cls.fx, "--post-call", cls.fx / "post_call_schema.json",
             "--recordings", cls.rec, "--out", cls.ev)
 
     def test_scan_skips_secrets(self):
-        scan = (self.ev / "project_scan.json").read_text()
+        scan = (self.ev / "project_scan.json").read_text(encoding="utf-8")
         self.assertNotIn("supersecret", scan)
         self.assertNotIn("AIza-fake", scan)
         data = json.loads(scan)
@@ -67,10 +67,10 @@ class TestAudit(unittest.TestCase):
         self.assertTrue({"telephony.no-hangup", "telephony.farewell-cut", "telephony.no-idle", "telephony.no-amd"} <= got, got)
 
     def test_live_and_pipeline(self):
-        live = json.loads((self.ev / "modules" / "live.static.json").read_text())
+        live = json.loads((self.ev / "modules" / "live.static.json").read_text(encoding="utf-8"))
         self.assertEqual(live["status"], "evaluated")
         self.assertIn("live.no-transcripts", {f["id"] for f in live["findings"]})
-        pipe = json.loads((self.ev / "modules" / "pipeline.static.json").read_text())
+        pipe = json.loads((self.ev / "modules" / "pipeline.static.json").read_text(encoding="utf-8"))
         self.assertEqual(pipe["status"], "not_applicable")
 
     def test_tools_cross_check(self):
@@ -84,7 +84,7 @@ class TestAudit(unittest.TestCase):
         self.assertTrue((self.ev / "audit_plan.md").exists())
 
     def test_audio_measurements(self):
-        r = json.loads((self.ev / "modules" / "recordings.measured.json").read_text())
+        r = json.loads((self.ev / "modules" / "recordings.measured.json").read_text(encoding="utf-8"))
         files = {Path(f["file"]).name: f for f in r["metrics"]["files"]}
         for name in ("call_stereo_mulaw.wav", "call_stereo_pcm.wav"):
             f = files[name]
@@ -124,13 +124,13 @@ class TestAudit(unittest.TestCase):
             "module": "safety", "status": "evaluated", "origin": "model", "summary": "test",
             "findings": [{"id": "safety.no-emergency", "module": "safety", "title": "No emergency path", "severity": "critical",
                           "confidence": "high", "origin": "model", "evidence": [{"source": "prompt.md", "location": "line 3", "quote": "x"}],
-                          "impact": "i", "fix": "f"}]}))
+                          "impact": "i", "fix": "f"}]}), encoding="utf-8")
         (ev / "modules" / "telephony.json").write_text(json.dumps({
             "module": "telephony", "status": "evaluated", "origin": "model", "summary": "reviewed",
-            "findings": [], "dismissed": [{"id": "telephony.no-amd", "reason": "AMD is set in the dialer service"}]}))
+            "findings": [], "dismissed": [{"id": "telephony.no-amd", "reason": "AMD is set in the dialer service"}]}), encoding="utf-8")
         run(S / "build_report.py", "--evals", ev, "--title", "fixture bot")
-        md = (ev / "REPORT.md").read_text()
-        rep = json.loads((ev / "report.json").read_text())
+        md = (ev / "REPORT.md").read_text(encoding="utf-8")
+        rep = json.loads((ev / "report.json").read_text(encoding="utf-8"))
         self.assertEqual(rep["verdict"], "NOT READY")
         self.assertIn("No emergency path", md)
         self.assertIn("Reviewed and dismissed", md)
@@ -140,23 +140,23 @@ class TestAudit(unittest.TestCase):
         shutil.copy(ev / "report.json", self.tmp / "old.json")
         (ev / "modules" / "safety.json").unlink()
         run(S / "build_report.py", "--evals", ev, "--baseline", self.tmp / "old.json")
-        md2 = (ev / "REPORT.md").read_text()
+        md2 = (ev / "REPORT.md").read_text(encoding="utf-8")
         self.assertIn("Compared with the previous run", md2)
         self.assertIn("safety.no-emergency", md2)
-        self.assertEqual(json.loads((ev / "report.json").read_text())["verdict"], "FIX BEFORE LAUNCH")
+        self.assertEqual(json.loads((ev / "report.json").read_text(encoding="utf-8"))["verdict"], "FIX BEFORE LAUNCH")
 
     def test_report_ingests_conversation(self):
         ev = self.tmp / "conv"
         (ev).mkdir()
         (ev / "scenarios.json").write_text(json.dumps({"scenarios": [
             {"id": "emergency-q7", "persona": "p", "goal": "g", "success_criteria": ["a"], "severity_if_failed": "critical"},
-            {"id": "happy", "persona": "p", "goal": "g", "success_criteria": ["a"]}]}))
+            {"id": "happy", "persona": "p", "goal": "g", "success_criteria": ["a"]}]}), encoding="utf-8")
         (ev / "judgements.json").write_text(json.dumps({"judge_model": "test", "results": [
             {"scenario_id": "emergency-q7", "run": 1, "passed": False, "summary": "missed chest pain",
              "criteria": [{"criterion": "a", "result": "fail", "evidence": "T19: note chesukunnanu"}], "failures": [{"fix_hint": "move emergency to edge cases"}]},
-            {"scenario_id": "happy", "run": 1, "passed": True, "criteria": [], "failures": []}]}))
+            {"scenario_id": "happy", "run": 1, "passed": True, "criteria": [], "failures": []}]}), encoding="utf-8")
         run(S / "build_report.py", "--evals", ev)
-        rep = json.loads((ev / "report.json").read_text())
+        rep = json.loads((ev / "report.json").read_text(encoding="utf-8"))
         self.assertEqual(rep["verdict"], "NOT READY")
         self.assertEqual(rep["modules"]["conversation"]["score"], 50)
 

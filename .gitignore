@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 evals/
 .env
+
+# skill-creator test prompts, not a report
+!skills/voice-agent-evals/evals/

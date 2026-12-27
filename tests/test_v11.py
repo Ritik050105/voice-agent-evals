@@ -22,7 +22,7 @@ SCHEMA = {"type": "object", "required": ["call_outcome", "summary"],
 
 
 def run(*args, check=True):
-    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, encoding="utf-8")
     if check and p.returncode:
         raise AssertionError(f"{args[0]} failed:\n{p.stdout}\n{p.stderr}")
     return p
@@ -59,7 +59,7 @@ class TestPostCall(unittest.TestCase):
         write(t / "schema.json", SCHEMA)
         cls.ev = t / "evals"
         run(S / "check_postcall.py", "--records", rc, "--transcripts", tr, "--schema", t / "schema.json", "--out", cls.ev)
-        cls.res = json.loads((cls.ev / "modules" / "tools.postcall.json").read_text())
+        cls.res = json.loads((cls.ev / "modules" / "tools.postcall.json").read_text(encoding="utf-8"))
         cls.ids = {f["id"]: f for f in cls.res["findings"]}
 
     def test_family_wrong_number_is_critical(self):
@@ -110,13 +110,13 @@ class TestReport(unittest.TestCase):
         run(S / "analyze_audio.py", rec, "--out", cls.ev)
 
     def test_mono_finding_and_banner(self):
-        res = json.loads((self.ev / "modules" / "recordings.measured.json").read_text())
+        res = json.loads((self.ev / "modules" / "recordings.measured.json").read_text(encoding="utf-8"))
         monos = [r for r in res["metrics"]["files"] if r["mode"].startswith("mono")]
         ids = {f["id"] for f in res["findings"]}
         if monos:
             self.assertIn("recordings.mono-recordings", ids)
             run(S / "build_report.py", "--evals", self.ev, "--title", "t")
-            self.assertIn("recording(s) are mono", (self.ev / "REPORT.md").read_text())
+            self.assertIn("recording(s) are mono", (self.ev / "REPORT.md").read_text(encoding="utf-8"))
         else:
             self.assertNotIn("recordings.mono-recordings", ids)
 
@@ -127,7 +127,7 @@ class TestReport(unittest.TestCase):
              "origin": "model", "evidence": [{"source": "p.md", "location": "3", "quote": "q"}], "impact": "", "fix": ""}]})
         p = run(S / "build_report.py", "--evals", ev, "--fail-on", "critical", check=False)
         self.assertEqual(p.returncode, 1)
-        self.assertIn("NOT READY", (ev / "summary.md").read_text())
+        self.assertIn("NOT READY", (ev / "summary.md").read_text(encoding="utf-8"))
         self.assertEqual(run(S / "build_report.py", "--evals", ev, check=False).returncode, 0)  # default never
 
 
@@ -141,12 +141,12 @@ class TestLintAndDocs(unittest.TestCase):
         self.assertIn("tokens", f["evidence"])
 
     def test_personas_present(self):
-        text = (SKILL / "references" / "personas.md").read_text()
+        text = (SKILL / "references" / "personas.md").read_text(encoding="utf-8")
         for pid in ("changes-mind", "family-callback", "repeat-please", "noisy-second-speaker"):
             self.assertIn(f"`{pid}`", text)
 
     def test_action_inputs(self):
-        text = (ROOT / "action.yml").read_text()
+        text = (ROOT / "action.yml").read_text(encoding="utf-8")
         for key in ("fail-on:", "records:", "transcripts:", "audit.py", "build_report.py", "summary.md"):
             self.assertIn(key, text)
 

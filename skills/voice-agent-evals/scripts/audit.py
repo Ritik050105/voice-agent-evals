@@ -9,7 +9,7 @@ a review of every static finding).
 
 Usage:
   audit.py [--project DIR] [--prompt FILE] [--tools FILE] [--post-call FILE]
-           [--recordings DIR] [--transcripts DIR] [--records DIR_OR_FILE]
+           [--platform-config FILE] [--recordings DIR] [--transcripts DIR] [--records DIR_OR_FILE]
            [--languages te,en] [--out evals]
 """
 import argparse
@@ -24,14 +24,15 @@ sys.path.insert(0, str(HERE))
 from _common import ev, finding, module_result, write_module  # noqa: E402
 import lint_prompt  # noqa: E402
 
-LINT_SEV = {"high": "high", "medium": "medium", "low": "low"}
+# A keyword search can miss a rule phrased differently, so a miss is never "high" until a reviewer confirms it.
+LINT_SEV = {"high": "medium", "medium": "medium", "low": "low"}
 IMPACT = {"prompt_length": "Long prompts add first-token latency on every turn and make rules easier to drop.",
           "digits_in_examples": "Models copy formatted numbers into speech, and TTS reads them badly."}
 
 
 def run(script, *args):
     cmd = [sys.executable, str(HERE / script), *map(str, args)]
-    p = subprocess.run(cmd, capture_output=True, text=True)
+    p = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace")
     out = (p.stdout + p.stderr).strip()
     if out:
         print("    " + out.replace("\n", "\n    "))
@@ -64,7 +65,7 @@ def extract_prompt(scan, out_dir):
 def prompt_module(prompt_path, out_dir):
     text = Path(prompt_path).read_text(encoding="utf-8")
     found, placeholders, words = lint_prompt.lint(text)
-    F = [finding("prompt", f["id"], f["message"], LINT_SEV.get(f["severity"], "low"), fix=f["fix"], confidence="medium",
+    F = [finding("prompt", f["id"], f["message"] if f["id"] in IMPACT else f["message"].rstrip(".") + " (keyword search; confirm by reading)", LINT_SEV.get(f["severity"], "low"), fix=f["fix"], confidence="medium" if f["id"] in IMPACT else "low",
                  evidence=[ev(prompt_path, quote=f.get("evidence", ""))],
                  impact=IMPACT.get(f["id"], "Phone agents without this rule commonly fail in live calls.")) for f in found]
     res = module_result("prompt", F, metrics={"words": words, "placeholders": placeholders}, inputs=[str(prompt_path)],
@@ -77,6 +78,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project")
     ap.add_argument("--prompt")
+    ap.add_argument("--platform-config", help="exported assistant/agent JSON (Vapi, Retell, ElevenLabs); found in --project if omitted")
     ap.add_argument("--tools")
     ap.add_argument("--post-call")
     ap.add_argument("--recordings")
@@ -89,6 +91,9 @@ def main():
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     done, prompt = [], args.prompt
+    stale = out / "agent_prompt.platform.md"
+    if stale.exists():
+        stale.unlink()
     scan_path = out / "project_scan.json"
 
     if args.project:
@@ -98,11 +103,21 @@ def main():
         if not prompt:
             p = extract_prompt(scan, out)
             if p:
-                prompt = str(p)
+                prompt = Path(p).as_posix()
                 print(f"    using prompt: {prompt}")
         print("[2] Config rules (vad, telephony, live, pipeline, latency)")
         run("check_config.py", scan_path, *(["--prompt", prompt] if prompt else []), "--out", out)
         done += ["vad", "telephony", "live", "pipeline", "latency"]
+        print("[2b] Code and WebSocket wiring, production operations")
+        run("check_wiring.py", args.project, "--scan", scan_path, "--out", out)
+        done += ["wiring", "operations"]
+    if args.project or args.platform_config:
+        print("[2c] Hosted platform config (Vapi, Retell, ElevenLabs)")
+        run("check_platform.py", args.platform_config or args.project, "--prompt-out", out / "agent_prompt.platform.md", "--out", out)
+        done.append("platform")
+        if not prompt and (out / "agent_prompt.platform.md").exists():
+            prompt = str(out / "agent_prompt.platform.md")
+            print(f"    using prompt from platform config: {prompt}")
     if prompt:
         print("[3] Prompt lint")
         prompt_module(prompt, out)
@@ -140,7 +155,7 @@ def main():
             done.append("tools (post-call data)")
         else:
             print("[7] Post-call records given without --transcripts: skipped")
-    todo = ["intent (always first)", "prompt (review lint + contradictions)", "conversation (simulate + judge)",
+    todo = ["intent (always first)", "design review: ask what is intentional (evals/decisions.json)", "prompt (review lint + contradictions)", "conversation (simulate + judge)",
             "safety", "review every static finding in: " + (", ".join(done) or "none")]
     plan = ["# Audit plan", "", "## Done by scripts (deterministic)", ""] + [f"- {d}" for d in done or ["nothing — no inputs given"]] + \
            ["", "## For the coding agent (judgement)", ""] + [f"- {t}" for t in todo] + \

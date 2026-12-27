@@ -34,17 +34,17 @@ class TestRepo(unittest.TestCase):
     def test_versions_match(self):
         v = re.search(r'version: "([\d.]+)"', SKILL.read_text(encoding="utf-8")).group(1)
         found = {
-            "claude-plugin": json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"],
-            "codex-plugin": json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text())["version"],
-            "agents-marketplace": json.loads((ROOT / ".agents" / "plugins" / "marketplace.json").read_text())["plugins"][0]["version"],
+            "claude-plugin": json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"],
+            "codex-plugin": json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"],
+            "agents-marketplace": json.loads((ROOT / ".agents" / "plugins" / "marketplace.json").read_text(encoding="utf-8"))["plugins"][0]["version"],
         }
         self.assertEqual(set(found.values()), {v}, found)
         self.assertIn(f"## [{v}]", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
 
     def test_manifests_point_at_skills(self):
-        codex = json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text())
+        codex = json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertTrue((ROOT / codex["skills"] / "voice-agent-evals" / "SKILL.md").exists())
-        mk = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
+        mk = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         self.assertEqual(mk["plugins"][0]["name"], "voice-agent-evals")
 
     def test_gemini_command(self):
@@ -69,7 +69,7 @@ class TestRepo(unittest.TestCase):
         text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for v in re.findall(r"^## \[([\d.]+)\]", text, re.M):
             out = subprocess.run([sys.executable, str(ROOT / "scripts" / "release_notes.py"), f"v{v}",
-                                  "--changelog", str(ROOT / "CHANGELOG.md")], capture_output=True, text=True, check=True).stdout
+                                  "--changelog", str(ROOT / "CHANGELOG.md")], capture_output=True, encoding="utf-8", check=True).stdout
             self.assertNotIn("## [", out)
             self.assertNotIn("]: https://github.com", out)
             self.assertIn("Full history", out)

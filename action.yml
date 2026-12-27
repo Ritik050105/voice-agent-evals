@@ -12,6 +12,9 @@ inputs:
     description: Bot project folder to scan (Pipecat, LiveKit, Vapi/Retell JSON)
     required: false
     default: "."
+  platform-config:
+    description: Exported Vapi, Retell or ElevenLabs agent JSON (found in the project if omitted)
+    required: false
   tools:
     description: Tool definitions JSON (end_call schema etc.)
     required: false
@@ -32,7 +35,7 @@ inputs:
     required: false
     default: voice agent
   fail-on:
-    description: "Fail the job when the verdict is NOT READY (critical), also FIX BEFORE LAUNCH (high), or never"
+    description: "Fail the job when the verdict is NOT READY (critical), also FIX BEFORE LAUNCH (high), also INCOMPLETE (incomplete), or never"
     required: false
     default: critical
   comment:
@@ -53,7 +56,7 @@ inputs:
     default: ${{ github.token }}
 outputs:
   verdict:
-    description: NOT READY, FIX BEFORE LAUNCH or READY FOR PILOT
+    description: NOT READY, FIX BEFORE LAUNCH, INCOMPLETE or READY FOR PILOT. A scripts-only run with no serious findings is INCOMPLETE.
     value: ${{ steps.report.outputs.verdict }}
 runs:
   using: composite
@@ -64,6 +67,7 @@ runs:
         S: ${{ github.action_path }}/skills/voice-agent-evals/scripts
         IN_PROMPT: ${{ inputs.prompt }}
         IN_PROJECT: ${{ inputs.project }}
+        IN_PLATFORM: ${{ inputs.platform-config }}
         IN_TOOLS: ${{ inputs.tools }}
         IN_POSTCALL: ${{ inputs.post-call }}
         IN_RECORDINGS: ${{ inputs.recordings }}
@@ -74,6 +78,7 @@ runs:
         args=(--out "$IN_OUT")
         [ -n "$IN_PROJECT" ] && args+=(--project "$IN_PROJECT")
         [ -n "$IN_PROMPT" ] && args+=(--prompt "$IN_PROMPT")
+        [ -n "$IN_PLATFORM" ] && args+=(--platform-config "$IN_PLATFORM")
         [ -n "$IN_TOOLS" ] && args+=(--tools "$IN_TOOLS")
         [ -n "$IN_POSTCALL" ] && args+=(--post-call "$IN_POSTCALL")
         [ -n "$IN_RECORDINGS" ] && args+=(--recordings "$IN_RECORDINGS")

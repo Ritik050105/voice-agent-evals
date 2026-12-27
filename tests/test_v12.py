@@ -51,7 +51,7 @@ OPENAI = [{"role": "system", "content": "prompt"}, {"role": "assistant", "conten
 
 
 def run(*args, check=True):
-    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, encoding="utf-8")
     if check and p.returncode:
         raise AssertionError(f"{args[0]} failed:\n{p.stdout}\n{p.stderr}")
     return p
@@ -63,16 +63,16 @@ class TestImport(unittest.TestCase):
         t = cls.tmp = Path(tempfile.mkdtemp())
         ex = t / "exports"
         ex.mkdir()
-        (ex / "vapi.json").write_text(json.dumps({"message": {"type": "end-of-call-report", **VAPI}}))
-        (ex / "retell.json").write_text(json.dumps([RETELL]))
-        (ex / "lk.json").write_text(json.dumps(LIVEKIT))
-        (ex / "pipecat.json").write_text(json.dumps(OPENAI))
-        (ex / "call7.txt").write_text("[00:01] Agent: Hello\n[00:04] Caller: who is this?\n")
+        (ex / "vapi.json").write_text(json.dumps({"message": {"type": "end-of-call-report", **VAPI}}), encoding="utf-8")
+        (ex / "retell.json").write_text(json.dumps([RETELL]), encoding="utf-8")
+        (ex / "lk.json").write_text(json.dumps(LIVEKIT), encoding="utf-8")
+        (ex / "pipecat.json").write_text(json.dumps(OPENAI), encoding="utf-8")
+        (ex / "call7.txt").write_text("[00:01] Agent: Hello\n[00:04] Caller: who is this?\n", encoding="utf-8")
         cls.out, cls.rec = t / "real", t / "records"
         run(S / "import_transcripts.py", ex, "--out", cls.out, "--records-out", cls.rec)
 
     def read(self, name):
-        return [json.loads(x) for x in (self.out / name).read_text().splitlines()]
+        return [json.loads(x) for x in (self.out / name).read_text(encoding="utf-8").splitlines()]
 
     def test_all_formats_detected(self):
         srcs = {self.read(f.name)[0]["source"] for f in self.out.glob("*.jsonl")}
@@ -91,7 +91,7 @@ class TestImport(unittest.TestCase):
         ev = self.read("retell-1.jsonl")
         caller = next(e for e in ev if e["type"] == "turn" and e["role"] == "caller")
         self.assertEqual((caller["t"], caller["t_end"]), (3.0, 4.4))
-        rec = json.loads((self.rec / "retell-1.json").read_text())
+        rec = json.loads((self.rec / "retell-1.json").read_text(encoding="utf-8"))
         self.assertEqual(rec["call_outcome"], "wrong_number")
 
     def test_openai_content_parts_and_tool(self):
@@ -106,13 +106,13 @@ class TestImport(unittest.TestCase):
     def test_postcall_on_imported(self):
         ev = self.tmp / "ev"
         run(S / "check_postcall.py", "--records", self.rec, "--transcripts", self.out, "--out", ev)
-        ids = {f["id"] for f in json.loads((ev / "modules" / "tools.postcall.json").read_text())["findings"]}
+        ids = {f["id"] for f in json.loads((ev / "modules" / "tools.postcall.json").read_text(encoding="utf-8"))["findings"]}
         self.assertIn("tools.postcall-wrong-number-family-retell-1", ids)
 
     def test_replay(self):
         out = self.tmp / "replay.json"
         run(S / "make_replay.py", self.out, "--out", out, "--outcome-critical")
-        sc = {s["id"]: s for s in json.loads(out.read_text())["scenarios"]}
+        sc = {s["id"]: s for s in json.loads(out.read_text(encoding="utf-8"))["scenarios"]}
         r = sc["replay-retell-1"]
         self.assertEqual(r["script"], ["I'm his wife, he's not home."])
         self.assertEqual(r["direction"], "outbound")
@@ -148,18 +148,18 @@ class TestStagesCoverageHtml(unittest.TestCase):
         ev = Path(tempfile.mkdtemp())
         (ev / "modules").mkdir()
         (ev / "modules" / "tools.static.json").write_text(json.dumps({"module": "tools", "status": "evaluated", "findings": [],
-                                                                       "metrics": {"end_reasons_in_prompt": ["feedback_completed", "wrong_number", "abusive_user"]}}))
+                                                                       "metrics": {"end_reasons_in_prompt": ["feedback_completed", "wrong_number", "abusive_user"]}}), encoding="utf-8")
         tr = ev / "transcripts"
         tr.mkdir()
         (tr / "a.jsonl").write_text("\n".join(json.dumps(x) for x in [
             {"type": "meta", "scenario_id": "a"}, {"type": "turn", "role": "agent", "text": "hi"},
-            {"type": "tool_call", "name": "end_call", "arguments": {"reason": "feedback_completed"}}]))
+            {"type": "tool_call", "name": "end_call", "arguments": {"reason": "feedback_completed"}}]), encoding="utf-8")
         run(S / "build_report.py", "--evals", ev, "--html", "--title", "<script>x</script>")
-        rep = json.loads((ev / "report.json").read_text())
+        rep = json.loads((ev / "report.json").read_text(encoding="utf-8"))
         self.assertEqual(rep["outcome_coverage"]["never_reached"], ["wrong_number", "abusive_user"])
-        md = (ev / "REPORT.md").read_text()
+        md = (ev / "REPORT.md").read_text(encoding="utf-8")
         self.assertIn("Never reached", md)
-        page = (ev / "REPORT.html").read_text()
+        page = (ev / "REPORT.html").read_text(encoding="utf-8")
         self.assertTrue(page.startswith("<!DOCTYPE html>"))
         self.assertNotIn("<script>x", page)                    # escaped
         self.assertNotIn("http", page.split("<body>")[0])      # no external assets
@@ -182,7 +182,7 @@ class TestStrictReplaySim(unittest.TestCase):
                                      max_tool_rounds=3, agent_temperature=0, caller_temperature=0, asr_noise=0, out=str(out))
         sc = {"id": "replay-x", "persona": "p", "goal": "g", "success_criteria": ["c"], "script": ["first", "second"], "script_mode": "strict"}
         sid, _, ended, _ = simulate.run_call(Fake(), args, "prompt", [], sc, 1, 0)
-        ev = [json.loads(x) for x in (out / "replay-x.jsonl").read_text().splitlines()]
+        ev = [json.loads(x) for x in (out / "replay-x.jsonl").read_text(encoding="utf-8").splitlines()]
         said = [e["text"] for e in ev if e.get("type") == "turn" and e["role"] == "caller"]
         self.assertEqual(said[:2], ["first", "second"])
         self.assertEqual(ended, "caller")
@@ -196,7 +196,7 @@ class TestStrictReplaySim(unittest.TestCase):
         self.assertEqual(sc[0]["direction"], "inbound")
         self.assertEqual(sc[0]["script"], ["hello?"])        # markers dropped
         self.assertEqual(sc[0]["critical"], [])
-        schema = json.loads((S / "schemas" / "scenario.schema.json").read_text())
+        schema = json.loads((S / "schemas" / "scenario.schema.json").read_text(encoding="utf-8"))
         allowed = set(schema["properties"]["scenarios"]["items"]["properties"])
         self.assertLessEqual(set(sc[0]), allowed)
 

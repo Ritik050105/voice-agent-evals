@@ -4,6 +4,7 @@ How the agent decides the caller started and stopped speaking. Start from `vad.s
 
 ## Check
 - VAD engine, sample rate (Silero: 8000 or 16000 only), and VADParams (confidence, start_secs, stop_secs, min_volume) — pinned explicitly, since defaults change between framework versions.
+- **Which settings are in force?** Pipecat 1.x ignores VAD and turn settings left in their old place, and LiveKit has its own defaults: see `references/providers/platforms.md` before judging any number.
 - `stop_secs` vs turn model: short stop (≈0.2 s) only works with a smart-turn/end-of-turn model; without one, callers who pause mid-sentence get cut off. Long stop (>1.2 s) adds dead air to every reply.
 - `start_secs` short enough for "haan"/"yes"/"ledu"; not so short that clicks trigger turns.
 - `confidence` / `min_volume` vs narrowband phone audio, speakerphone and noisy callers.

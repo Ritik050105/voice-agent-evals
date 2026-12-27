@@ -7,7 +7,7 @@
     {
       "name": "voice-agent-evals",
       "source": "./",
-      "description": "Full voice agent evaluation: intent, prompt, conversations, tools, cascaded and live pipelines, VAD, telephony, recordings, safety and latency, with one evidence-backed report. No API key needed."
+      "description": "Pre-production evaluation of any voice agent: intent and design questions, prompt, simulated calls, tools, code and WebSocket wiring, telephony, platform configs, VAD, recordings, latency, safety and launch readiness, with one evidence-backed verdict. No API key needed."
     }
   ]
 }

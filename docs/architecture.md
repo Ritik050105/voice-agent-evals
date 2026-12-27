@@ -40,6 +40,7 @@ repository, real call exports, and a CI check on every pull request.
 |---|---|---|
 | Orchestrator | `skills/voice-agent-evals/SKILL.md` | Modes, workflow, trust rules, verification checklist. The only file loaded up front. |
 | Playbooks | `skills/voice-agent-evals/references/modules/*.md` | What to check per module and how to grade it. Loaded only for modules that run. |
+| Shared knowledge | `references/design-review.md`, `agent-types.md`, `providers/`, `compliance.md`, `production-checklist.md` | How to question a design; what changes by agent type; dated provider and regulation facts with sources; go/no-go list. |
 | Conversation kit | `references/scenario-design.md`, `personas.md`, `simulation-protocol.md`, `rubric.md` | Scenario coverage, caller personas, turn loop, replay rules, judging rubric. |
 | Deterministic scripts | `skills/voice-agent-evals/scripts/` | Scanning, rules, audio and timing measurement, import, replay generation, report. |
 | Evaluator roles | `agents/` | Module auditor, caller, agent under test, judge (subagents where the harness supports them). |
@@ -71,7 +72,10 @@ repository, real call exports, and a CI check on every pull request.
 Every producer, script or agent, writes the same shape to `evals/modules/<module>.<origin>.json`
 (see `references/finding-format.md`): status, summary, metrics, and findings with id, severity,
 confidence, origin, evidence, impact and fix. `build_report.py` merges all files for a module;
-a later model review can override a script finding with the same id or dismiss it with a reason.
+the evaluator's `<module>.json` is read last, so it can override a script finding with the same id or dismiss it with a reason.
+
+One file sits beside the modules: `evals/decisions.json`, the design questions put to the owner with pros and
+cons (`references/design-review.md`). A finding the owner confirms as intentional leaves the verdict, unless it is critical.
 
 This contract is the extension point. A new check is a script that writes one module file,
 plus a few lines in the module's playbook telling the evaluator how to review it. The report,
@@ -83,7 +87,8 @@ CI gate and HTML need no changes.
 |---|---|
 | NOT READY | any critical finding |
 | FIX BEFORE LAUNCH | any high finding |
-| READY FOR PILOT | neither; watch the medium items in a small pilot |
+| INCOMPLETE | neither, but intent, prompt, conversation or safety wasn't judged, or a high-stakes design question is open |
+| READY FOR PILOT | none of the above; watch the medium items in a small pilot |
 
 Severity is defined by caller impact (`references/finding-format.md`): critical can harm a
 caller, break policy or make the agent unusable; high is a visible failure on a common path.

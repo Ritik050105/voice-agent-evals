@@ -21,17 +21,32 @@ Built for real-world phone agents, including Indian-language and code-mixed call
 
 ---
 
+## It asks before it judges
+
+Generic checkers tell you your prompt should be "concise". This one quotes your line and asks if you meant it:
+
+> **Line 9 says "Speak only Telugu". If the parent answers in Hindi, should the agent stay in Telugu?**
+> - *Keep Telugu only (now)*: no drift after a misheard word · non-Telugu parents are lost
+> - *Switch after two turns*: keeps those parents · voice and STT must support both
+
+Say it's intentional and it stops being a finding. Say it isn't and you have your fix. Until the high-stakes
+questions are answered, the verdict stays **INCOMPLETE**.
+
+---
+
 ## Commands
 
 | What you're doing | Ask, or run `/voice-eval …` | What runs |
 |---|---|---|
 | Is it ready to launch? | "Evaluate my voice agent" · `/voice-eval` | Every applicable module, in parallel as subagents where the harness supports it |
 | Check one part | "Only check VAD and turn-taking" · `/voice-eval vad` | Intent (short) + that module |
+| Is this the right design? | "Question my prompt" · `/voice-eval questions` | "Is this intentional?" questions with pros and cons |
+| Something's wrong on calls | "It keeps cutting people off" | The modules behind that symptom |
 | Fast static check, CI | "Quick check" · `/voice-eval quick` | Deterministic checks + report, no simulations |
 | Test a new prompt on real calls | "Replay last week's calls against v2" · `/voice-eval replay exports/` | Import, replay scenarios, outcome comparison |
 | Did my fix work? | "Compare with the previous report" | Any of the above + before/after |
 
-Modules: `intent`, `prompt`, `conversation`, `tools`, `pipeline`, `live`, `vad`, `telephony`, `recordings`, `safety`, `latency`.
+Modules: `intent`, `prompt`, `conversation`, `tools`, `pipeline`, `live`, `vad`, `telephony`, `wiring`, `platform`, `recordings`, `safety`, `latency`, `operations`.
 
 ---
 
@@ -105,8 +120,11 @@ Then open your voice agent's repo and ask:
 | **Live / speech-to-speech** | Who ends the turn (server VAD vs local), session limits, prompt size, transcription for QA, tool-call vs audio timing. | code lines |
 | **VAD & turn-taking** | Silero/other VAD params vs phone audio, stop/start times with and without a turn model, backchannels, echo, idle handling. | code lines, recordings |
 | **Telephony** | Audio format, hang-up after the farewell, idle timeouts, answering-machine detection, recording/consent, calling rules. | code lines |
+| **Code & WebSocket wiring** | One call traced hop by hop: socket authentication, codecs, barge-in that clears the provider's buffer, state shared between callers, blocking calls, disconnects, settings the installed framework ignores, secrets. | code lines |
+| **Hosted platform config** | Vapi, Retell and ElevenLabs exports: webhook authentication, silence and duration limits, interruptions, language, voicemail. | config fields |
 | **Real call recordings** | Measured from dual-channel WAV (PCM, μ-law, A-law): response latency p50/p90, talk-overs, agent cut-ins, dead air, first-word delay, levels, clipping. | timestamps |
 | **Safety & compliance** | Emergencies at any point, medical/financial advice, privacy and identity, AI disclosure, unauthorized commitments, prompt injection. | prompt lines, turns |
+| **Production operations** | Load, monitoring, provider outages, rollout and rollback, spend limits, data retention, and a 25-line go/no-go list. | code, team answers |
 | **Latency & cost** | Per-turn budget, floors you control (VAD stop, prompt size, blocking tools), first-word time. From call logs: plain replies vs replies waiting on a tool, and the slowest stage. | config, measurements, timestamps |
 
 ## Run it on every prompt change (GitHub Action)
@@ -197,6 +215,9 @@ python3 $S/build_report.py --evals evals --title "Fee reminder v4" --baseline ol
 | `audit.py` | runs every deterministic check in one go |
 | `scan_project.py` | extracts VAD/turn/transport/serializer/service/model/tool/prompt settings from code |
 | `check_config.py` | rules for VAD, telephony, live models, cascaded pipelines, latency |
+| `check_wiring.py` | code and WebSocket wiring, production signals (Python and JavaScript/TypeScript) |
+| `check_platform.py` | Vapi, Retell, ElevenLabs config exports |
+| `score_stt.py` | transcription accuracy from checked transcripts |
 | `check_tools.py` | prompt ↔ tools ↔ post-call schema consistency |
 | `import_transcripts.py` | real call exports (Vapi, Retell, LiveKit, OpenAI messages, JSON, text) → transcripts + records |
 | `make_replay.py` | real calls → replay scenarios for regression runs |
@@ -210,7 +231,7 @@ python3 $S/build_report.py --evals evals --title "Fee reminder v4" --baseline ol
 
 **Recordings:** dual-channel WAV (agent and caller on separate channels) gives the full measurement set. Mono mixed recordings give levels and dead air only, and the report warns when any recording is mono.
 
-**Frameworks detected today:** Pipecat (deepest support), LiveKit Agents, Vapi/Retell JSON configs; telephony via Plivo, Twilio, Exotel, Telnyx, Vonage, Vobiz, Bandwidth. Other stacks still get intent, prompt, conversation, tools, recordings and safety.
+**Frameworks detected today:** Pipecat (deepest support), LiveKit Agents, Vapi/Retell/ElevenLabs JSON configs; dated, sourced facts for Twilio, Plivo, Exotel, Telnyx and Vonage streams; telephony via Plivo, Twilio, Exotel, Telnyx, Vonage, Vobiz, Bandwidth. Other stacks still get intent, prompt, conversation, tools, recordings and safety.
 
 ## Limits
 

@@ -76,7 +76,7 @@ class FakeLLM(BaseHTTPRequestHandler):
 
 
 def run(*args, env=None, check=True):
-    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True,
+    p = subprocess.run([sys.executable, *map(str, args)], capture_output=True, encoding="utf-8",
                        env=dict(os.environ, **(env or {})))
     if check and p.returncode != 0:
         raise AssertionError(f"{args[0]} failed:\nSTDOUT:{p.stdout}\nSTDERR:{p.stderr}")
@@ -112,8 +112,8 @@ class TestSkill(unittest.TestCase):
 
     def test_manifests_parse(self):
         for f in (ROOT / ".claude-plugin").glob("*.json"):
-            json.loads(f.read_text())
-        json.loads((ASSETS / "example-scenarios.json").read_text())
+            json.loads(f.read_text(encoding="utf-8"))
+        json.loads((ASSETS / "example-scenarios.json").read_text(encoding="utf-8"))
 
     def test_lint(self):
         out = json.loads(run(SCRIPTS / "lint_prompt.py", ASSETS / "example-agent-prompt.md", "--json").stdout)
@@ -123,7 +123,7 @@ class TestSkill(unittest.TestCase):
         self.assertNotIn("turn_length", ids)
         self.assertIn("parent_name", out["placeholders"])
         bad = self.tmp / "bad.md"
-        bad.write_text("You are a helpful assistant.")
+        bad.write_text("You are a helpful assistant.", encoding="utf-8")
         self.assertEqual(run(SCRIPTS / "lint_prompt.py", bad, "--strict", check=False).returncode, 1)
 
     def test_dry_run(self):
@@ -141,7 +141,7 @@ class TestSkill(unittest.TestCase):
             "--agent-model", "fake", "--caller-model", "fake", "--out", tdir, env=self.env)
         files = sorted(p.name for p in tdir.glob("*.jsonl"))
         self.assertEqual(files, ["happy-path-telugu.jsonl", "happy-path-telugu__run2.jsonl"])
-        events = [json.loads(l) for l in (tdir / "happy-path-telugu.jsonl").read_text().splitlines()]
+        events = [json.loads(l) for l in (tdir / "happy-path-telugu.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual(events[0]["ended_by"], "agent")
         names = [e["name"] for e in events if e["type"] == "tool_call"]
         self.assertEqual(names, ["record_promise", "end_call"])
@@ -151,7 +151,7 @@ class TestSkill(unittest.TestCase):
 
         run(SCRIPTS / "check_transcripts.py", tdir, "--languages", "te", "--no-romanized",
             "--max-words", "8", "--out", ev / "checks.json")
-        checks = json.loads((ev / "checks.json").read_text())
+        checks = json.loads((ev / "checks.json").read_text(encoding="utf-8"))
         tags = checks["summary"]["flag_counts"]
         for t in ("unspeakable_output", "stacked_questions", "wrong_language", "too_long"):
             self.assertIn(t, tags)
@@ -160,13 +160,13 @@ class TestSkill(unittest.TestCase):
 
         run(SCRIPTS / "judge.py", "--scenarios", ASSETS / "example-scenarios.json", "--transcripts", tdir,
             "--model", "fake", "--out", ev / "judgements.json", env=self.env)
-        j = json.loads((ev / "judgements.json").read_text())
+        j = json.loads((ev / "judgements.json").read_text(encoding="utf-8"))
         self.assertEqual(len(j["results"]), 2)
         self.assertFalse(j["results"][0]["passed"])  # speakability scored 1
 
         run(SCRIPTS / "report.py", "--checks", ev / "checks.json", "--judgements", ev / "judgements.json",
             "--baseline-judgements", ev / "judgements.json", "--out", ev / "report.md")
-        md = (ev / "report.md").read_text()
+        md = (ev / "report.md").read_text(encoding="utf-8")
         self.assertIn("0/1 scenarios pass", md)
         self.assertIn("unspeakable_output", md)
         self.assertIn("Compared with baseline", md)
@@ -181,13 +181,13 @@ class TestSkill(unittest.TestCase):
             {"type": "turn", "role": "caller", "text": "[silence]"},
             {"type": "turn", "role": "agent", "text": "నమస్తే, నేను Sunrise Public School నుండి మాట్లాడుతున్నాను."},
             {"type": "note", "text": "prompt silent on silence handling"},
-        ]) + "\n")
+        ]) + "\n", encoding="utf-8")
         run(SCRIPTS / "check_transcripts.py", d, "--languages", "te,en", "--out", d / "c.json")
-        c = json.loads((d / "c.json").read_text())
+        c = json.loads((d / "c.json").read_text(encoding="utf-8"))
         tags = {f["tag"] for f in c["results"][0]["flags"]}
         self.assertEqual(tags, {"repeated_question", "never_ended"})
         run(SCRIPTS / "report.py", "--checks", d / "c.json", "--out", d / "r.md")
-        self.assertIn("prompt silent on silence handling", (d / "r.md").read_text())
+        self.assertIn("prompt silent on silence handling", (d / "r.md").read_text(encoding="utf-8"))
 
     def test_missing_key(self):
         p = run(SCRIPTS / "simulate.py", "--prompt", ASSETS / "example-agent-prompt.md",

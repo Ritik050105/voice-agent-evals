@@ -7,15 +7,15 @@ Called by build_report.py --html; also runs on its own:
 import argparse
 import html
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _common import TITLES  # noqa: E402
 
 SEV_ORDER = ["critical", "high", "medium", "low", "info"]
 SEV_LABEL = {"critical": "Critical", "high": "High", "medium": "Medium", "low": "Low", "info": "Info"}
-VERDICT_CLASS = {"NOT READY": "bad", "FIX BEFORE LAUNCH": "warn", "READY FOR PILOT": "good"}
-TITLES = {"intent": "Intent & spec", "prompt": "Prompt", "conversation": "Conversations", "tools": "Tools & post-call",
-          "pipeline": "Cascaded pipeline", "live": "Live / speech-to-speech", "vad": "VAD & turn-taking",
-          "telephony": "Telephony", "recordings": "Real call recordings", "safety": "Safety & compliance",
-          "latency": "Latency & cost"}
+VERDICT_CLASS = {"NOT READY": "bad", "FIX BEFORE LAUNCH": "warn", "INCOMPLETE": "warn", "READY FOR PILOT": "good"}
 
 CSS = """
 :root{--bg:#fafaf9;--fg:#1c1917;--muted:#57534e;--card:#fff;--line:#e7e5e4;
@@ -47,6 +47,22 @@ def finding_html(f):
             f"{evs}"
             f"{'<p><b>Why it matters:</b> ' + e(f['impact']) + '</p>' if f.get('impact') else ''}"
             f"{'<p><b>Fix:</b> ' + e(f['fix']) + '</p>' if f.get('fix') else ''}</div>")
+
+
+def decisions_html(rep):
+    ds = rep.get("decisions") or []
+    if not ds:
+        return ""
+    out = []
+    for d in ds:
+        opts = "".join(f"<li><b>{e(o.get('choice'))}</b><br>Pros: {e('; '.join(o.get('pros') or []) or '–')}<br>"
+                       f"Cons: {e('; '.join(o.get('cons') or []) or '–')}</li>" for o in d.get("options") or [])
+        out.append(f"<div class='card finding'><h3><span class='pill'>{e(d.get('status', 'open'))}</span> {e(d.get('question'))}</h3>"
+                   f"<div class='ev'>{e(d.get('source'))}{(': ' + e(d.get('quote'))) if d.get('quote') else ''}</div>"
+                   f"{'<p>' + e(d['why_it_matters']) + '</p>' if d.get('why_it_matters') else ''}<ul>{opts}</ul>"
+                   f"{'<p><b>Suggested:</b> ' + e(d['recommendation']) + '</p>' if d.get('recommendation') else ''}"
+                   f"{'<p><b>Owner:</b> ' + e(d['answer']) + '</p>' if d.get('answer') else ''}</div>")
+    return "<h2>Is this intentional?</h2>" + "".join(out)
 
 
 def render(rep, generated=""):
@@ -84,9 +100,10 @@ def render(rep, generated=""):
 <h2>Scorecard</h2><div class="card"><table><thead><tr><th>Module</th><th>Status</th><th class="num">Score</th>
 <th class="num">Critical</th><th class="num">High</th><th class="num">Medium</th><th class="num">Low</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
 <h2>Fix these first</h2>{''.join(finding_html(f) for f in top) or "<p class='muted'>Nothing above low severity.</p>"}
+{decisions_html(rep)}
 {cov_html}
 <h2>Details by module</h2>{details}
-<p class="muted">Every finding cites a file, line, turn or timestamp. Low-confidence findings should be confirmed on a real call.</p>
+<p class="muted">Findings about something missing cite the search that found nothing. Low-confidence findings should be confirmed on a real call.</p>
 </main></body></html>
 """
 

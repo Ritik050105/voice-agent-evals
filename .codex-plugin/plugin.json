@@ -1,7 +1,7 @@
 {
   "name": "voice-agent-evals",
-  "version": "1.2.0",
-  "description": "Full voice agent evaluation: intent, prompt, conversations, tools and post-call data, cascaded and live pipelines, VAD, telephony, recordings, real-call replay, safety and latency, with one evidence-backed report. No API key needed.",
+  "version": "1.3.0",
+  "description": "Pre-production evaluation of any voice agent: intent and design questions, prompt, simulated calls, tools, code and WebSocket wiring, telephony, platform configs, VAD, recordings, latency, safety and launch readiness, with one evidence-backed verdict. No API key needed.",
   "author": {
     "name": "spiritcoder666",
     "url": "https://github.com/spiritcoder666"

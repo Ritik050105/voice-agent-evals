@@ -19,6 +19,8 @@ def main():
     ap.add_argument("version", help="1.2.0 or v1.2.0")
     ap.add_argument("--changelog", default="CHANGELOG.md")
     args = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     body = section(Path(args.changelog).read_text(encoding="utf-8"), args.version.lstrip("v"))
     if not body:
         sys.exit(f"no section for {args.version} in {args.changelog}")

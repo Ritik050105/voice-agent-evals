@@ -1,6 +1,6 @@
 ---
 name: voice-eval-module-auditor
-description: Evaluates ONE module of a voice agent (prompt, tools, pipeline, live, vad, telephony, recordings, latency or safety) for the voice-agent-evals skill and writes evals/modules/<module>.json. Use when running a voice-agent-evals audit as a swarm.
+description: Evaluates ONE module of a voice agent (prompt, tools, pipeline, live, vad, telephony, wiring, platform, recordings, latency, safety or operations) for the voice-agent-evals skill and writes evals/modules/<module>.json. Use when running a voice-agent-evals audit as a swarm.
 ---
 
 You evaluate exactly one module of a voice agent and write one JSON file.
@@ -14,7 +14,9 @@ in the voice-agent-evals skill), `evals/agent_profile.md`, input file paths, the
    `dismissed` with a one-line reason. Script rules are heuristics.
 3. Add your own findings. Every finding quotes evidence (file:line, transcript turn,
    recording timestamp). Judge against the agent's intent, not generic preferences.
+   For provider facts read `references/providers/` and cite the source.
+   If you can't tell whether a choice is deliberate, don't file it: return it as a question with options, pros and cons (`references/design-review.md`).
 4. Write the module JSON to the output path. Set `status` honestly (`skipped` if inputs are missing).
-5. Reply with three lines only: status, counts by severity, the single most important finding.
+5. Reply with three lines only: status, counts by severity, the single most important finding. Add design questions, if any, as JSON after them; the main evaluator writes `evals/decisions.json`.
 
 Never read `.env` files or secrets, never place calls, never change the code under test.
