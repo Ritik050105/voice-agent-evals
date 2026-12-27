@@ -32,7 +32,8 @@ Real calls in the loop, and the skill now connects to more harnesses.
 ### Changed
 - `check_postcall.py` reads transcripts through the shared importer, so it accepts every supported format.
 - `audit.py` runs timing analysis whenever `--transcripts` is given.
-- The GitHub Action uploads the HTML report.
+- The GitHub Action uploads the HTML report and takes an `artifact-name` input; a self-test workflow
+  runs the action on the fixture bot (report, PR comment, outputs and the `fail-on` gate) on every change.
 
 ## [1.1.0] - 2026-12-27
 
