@@ -44,7 +44,7 @@ repository, real call exports, and a CI check on every pull request.
 | Deterministic scripts | `skills/voice-agent-evals/scripts/` | Scanning, rules, audio and timing measurement, import, replay generation, report. |
 | Evaluator roles | `agents/` | Module auditor, caller, agent under test, judge (subagents where the harness supports them). |
 | Harness adapters | `.claude-plugin/`, `commands/`, `.codex-plugin/`, `.agents/plugins/`, `.gemini/commands/` | Install metadata and the `/voice-eval` command. No logic. |
-| CI | `action.yml`, `examples/voice-agent-evals.yml` | Static audit on pull requests, PR comment, fail on verdict. |
+| CI and releases | `action.yml`, `examples/voice-agent-evals.yml`, `.github/workflows/` | Static audit on pull requests, PR comment, fail on verdict; tests; releases from `CHANGELOG.md` on tag push. |
 | Tests | `tests/` | Fixture bot, synthetic recordings and platform exports; run on Python 3.9 and 3.13. |
 
 ## Data flow

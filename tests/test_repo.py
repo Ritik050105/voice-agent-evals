@@ -63,6 +63,17 @@ class TestRepo(unittest.TestCase):
         for link in re.findall(r"\]\(((?:docs/|CHANGELOG|CONTRIBUTING)[^)#]+)\)", readme):
             self.assertTrue((ROOT / link).exists(), link)
 
+    def test_release_notes_for_every_version(self):
+        import subprocess
+        import sys
+        text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        for v in re.findall(r"^## \[([\d.]+)\]", text, re.M):
+            out = subprocess.run([sys.executable, str(ROOT / "scripts" / "release_notes.py"), f"v{v}",
+                                  "--changelog", str(ROOT / "CHANGELOG.md")], capture_output=True, text=True, check=True).stdout
+            self.assertNotIn("## [", out)
+            self.assertNotIn("]: https://github.com", out)
+            self.assertIn("Full history", out)
+
     def test_scripts_documented(self):
         skill = SKILL.read_text(encoding="utf-8")
         for p in (ROOT / "skills" / "voice-agent-evals" / "scripts").glob("*.py"):

@@ -237,7 +237,7 @@ The portable core is `skills/voice-agent-evals/`. Harness folders only wire it i
 | Claude Code adapter | `.claude-plugin/`, `commands/` | Marketplace metadata, `/voice-eval` |
 | Codex adapter | `.codex-plugin/`, `.agents/plugins/` | Plugin metadata and marketplace entry |
 | Gemini CLI adapter | `.gemini/commands/` | `/voice-eval` command |
-| CI | `action.yml`, `examples/` | GitHub Action and example workflow |
+| CI and releases | `action.yml`, `examples/`, `.github/workflows/`, `scripts/` | GitHub Action, example workflow, tests and release automation |
 | Tests | `tests/` | Fixture bot, synthetic recordings, platform exports (Python 3.9 and 3.13) |
 | Docs | `docs/`, `CHANGELOG.md` | Architecture, harness setup, getting started, release notes |
 

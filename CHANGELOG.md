@@ -26,6 +26,7 @@ Real calls in the loop, and the skill now connects to more harnesses.
   `/voice-eval` command (`.gemini/commands/`).
 - **Personas**: Tanglish, Kanglish, Marathi, Bengali and Spanglish code-mixed callers.
 - **Docs**: architecture, harness setup, getting started; `AGENTS.md`, `CONTRIBUTING.md`.
+- **Release workflow**: pushing a `vX.Y.Z` tag creates the GitHub release with that version's notes from this file (`scripts/release_notes.py`).
 - `SKILL.md` gains common rationalizations, red flags and a verification checklist for the evaluator.
 
 ### Changed

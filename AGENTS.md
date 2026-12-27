@@ -25,6 +25,7 @@ Action and tests. Read `docs/architecture.md` before changing structure.
 - **Keep `SKILL.md` under 500 lines.** Detail belongs in `references/`, loaded on demand.
 - **Versions move together.** `SKILL.md` metadata, `.claude-plugin/plugin.json`,
   `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json`; add a `CHANGELOG.md` entry.
+  Releases are cut by pushing a `vX.Y.Z` tag; the release workflow publishes that version's notes.
 
 ## Before you commit
 
