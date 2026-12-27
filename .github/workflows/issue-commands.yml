@@ -1,0 +1,31 @@
+# /assign and /unassign on issues, so contributors can claim a task without waiting for a maintainer.
+name: issue-commands
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  issues: write
+jobs:
+  assign:
+    if: >-
+      !github.event.issue.pull_request &&
+      (startsWith(github.event.comment.body, '/assign') || startsWith(github.event.comment.body, '/unassign'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const user = context.payload.comment.user.login;
+            const cmd = context.payload.comment.body.trim().split(/\s+/)[0];
+            const others = issue.assignees.map(a => a.login).filter(a => a !== user && a !== context.repo.owner);
+            const reply = body => github.rest.issues.createComment({ ...context.repo, issue_number: issue.number, body });
+            if (cmd === '/unassign') {
+              await github.rest.issues.removeAssignees({ ...context.repo, issue_number: issue.number, assignees: [user] });
+              return reply(`@${user} unassigned. Thanks for letting us know!`);
+            }
+            if (cmd !== '/assign') return;
+            if (issue.state !== 'open') return reply(`@${user} this issue is closed, so there's nothing to pick up.`);
+            if (others.length) return reply(`@${user} this one is already assigned to @${others.join(', @')}. Have a look at the other [good first issues](https://github.com/${context.repo.owner}/${context.repo.repo}/labels/good%20first%20issue).`);
+            await github.rest.issues.addAssignees({ ...context.repo, issue_number: issue.number, assignees: [user] });
+            await reply(`@${user} it's yours! Please open a pull request within about two weeks, or comment \`/unassign\` if your plans change. See [CONTRIBUTING.md](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/CONTRIBUTING.md) to get started.`);

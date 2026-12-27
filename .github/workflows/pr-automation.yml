@@ -1,0 +1,60 @@
+# Runs on every pull request, including ones from forks. Uses pull_request_target so it can label
+# and comment, and therefore never checks out or runs code from the pull request.
+name: pr-automation
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+jobs:
+  label:
+    name: Label by changed files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v5
+        with:
+          sync-labels: true
+
+  title:
+    name: Conventional PR title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "Title: $TITLE"
+          if printf '%s' "$TITLE" | grep -Eq '^(feat|fix|docs|test|refactor|perf|ci|build|chore|revert)(\([a-z0-9._/-]+\))?!?: .{3,}'; then
+            echo "OK"
+          else
+            echo "::error::PR title should look like 'feat: add early-answering persona' or 'fix(importer): handle null offsets'. Allowed types: feat, fix, docs, test, refactor, perf, ci, build, chore, revert."
+            exit 1
+          fi
+
+  welcome:
+    name: Welcome first-time contributors
+    if: github.event.action == 'opened'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const assoc = pr.author_association;
+            if (!['FIRST_TIME_CONTRIBUTOR', 'FIRST_TIMER', 'NONE'].includes(assoc)) return;
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: pr.number,
+              body: [
+                `Thanks for your first pull request, @${pr.user.login}! 🎉`,
+                '',
+                'A few things that make review quick:',
+                '- `python3 -m unittest discover -s tests -p "test_*.py"` passes (CI runs it on Linux and Windows, Python 3.9 and 3.13)',
+                '- the PR links its issue (`Closes #123`) and adds a line to `CHANGELOG.md`',
+                '- no real callers\' names, numbers or recordings in fixtures or examples',
+                '',
+                'A maintainer will review it soon.',
+              ].join('\n'),
+            });

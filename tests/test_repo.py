@@ -82,6 +82,19 @@ class TestRepo(unittest.TestCase):
         for link in re.findall(r"\]\(((?:examples|CODE_OF|SECURITY|ACCESSIBILITY|CITATION|LICENSE)[^)#]*)\)", readme):
             self.assertTrue((ROOT / link).exists(), link)
 
+    def test_workflows_valid_and_safe(self):
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("PyYAML not installed")
+        for f in (ROOT / ".github").rglob("*.yml"):
+            data = yaml.safe_load(f.read_text(encoding="utf-8"))
+            self.assertIsInstance(data, dict, f)
+        prt = (ROOT / ".github" / "workflows" / "pr-automation.yml").read_text(encoding="utf-8")
+        self.assertIn("pull_request_target", prt)
+        self.assertNotIn("actions/checkout", prt)          # never run fork code with write permissions
+        self.assertNotIn("${{ github.event.pull_request.title }}\"", prt)
+
     def test_scripts_documented(self):
         skill = SKILL.read_text(encoding="utf-8")
         for p in (ROOT / "skills" / "voice-agent-evals" / "scripts").glob("*.py"):

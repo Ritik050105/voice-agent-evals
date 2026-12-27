@@ -1,0 +1,22 @@
+# Labels added automatically to pull requests by the files they change (actions/labeler v5 format).
+skill:
+  - changed-files:
+      - any-glob-to-any-file: ["skills/voice-agent-evals/SKILL.md", "skills/voice-agent-evals/references/**"]
+scripts:
+  - changed-files:
+      - any-glob-to-any-file: ["skills/voice-agent-evals/scripts/**"]
+personas-and-scenarios:
+  - changed-files:
+      - any-glob-to-any-file: ["skills/voice-agent-evals/references/personas.md", "skills/voice-agent-evals/references/scenario-design.md", "skills/voice-agent-evals/assets/**"]
+tests:
+  - changed-files:
+      - any-glob-to-any-file: ["tests/**"]
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ["README.md", "docs/**", "CONTRIBUTING.md", "CHANGELOG.md", "examples/**"]
+ci:
+  - changed-files:
+      - any-glob-to-any-file: [".github/**", "action.yml"]
+harness-adapters:
+  - changed-files:
+      - any-glob-to-any-file: [".claude-plugin/**", ".codex-plugin/**", ".agents/**", ".gemini/**", "commands/**", "agents/**"]
