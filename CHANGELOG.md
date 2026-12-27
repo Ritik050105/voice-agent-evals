@@ -8,6 +8,7 @@ the format follows [Keep a Changelog](https://keepachangelog.com).
 Everything worth checking before production, for any voice agent, and it asks before it judges.
 
 ### Added
+- **Persona** `early-answerer`: a synthetic Hinglish scenario for clarifying premature answers.
 - **Design review** (`references/design-review.md`, `evals/decisions.json`): quotes this agent's own
   choices and asks "is this intentional?", with options, pros and cons. Confirmed choices leave the
   verdict (critical findings never do); open high-stakes questions hold it at INCOMPLETE.
